@@ -29,7 +29,7 @@ export default function Dashboard() {
   // Form states
   const [serviceForm, setServiceForm] = useState({ title: "", description: "", category_id: "", city_id: "", emergency_service: "Available 24/7", provider_type: "Licensed Company" });
   const [images, setImages] = useState<string[]>([]);
-  
+
   // Edit Form states
   const [editingServiceId, setEditingServiceId] = useState<number | null>(null);
   const [editServiceForm, setEditServiceForm] = useState({ title: "", description: "", category_id: "", city_id: "", emergency_service: "", provider_type: "" });
@@ -92,7 +92,7 @@ export default function Dashboard() {
 
   const fetchData = async () => {
     try {
-      const [profRes, servRes, dealsRes, emRes, cityRes, catRes] = await Promise.all([
+      const [profRes, servRes, dealsRes, emRes, cityRes, catRes] = await Promise.allSettled([
         api.get("/partner/profile"),
         api.get("/partner/services"),
         api.get("/partner/deals"),
@@ -100,12 +100,16 @@ export default function Dashboard() {
         api.get("/catalog/cities"),
         api.get("/catalog/services")
       ]);
-      setProfile(profRes.data);
-      setServices(servRes.data);
-      setDeals(dealsRes.data);
-      setEmirates(emRes.data);
-      setCities(cityRes.data);
-      setCategories(catRes.data);
+      if (profRes.status === "fulfilled") setProfile(profRes.value.data);
+      if (servRes.status === "fulfilled") setServices(servRes.value.data);
+      if (dealsRes.status === "fulfilled") setDeals(dealsRes.value.data);
+      if (emRes.status === "fulfilled") setEmirates(emRes.value.data);
+      if (cityRes.status === "fulfilled") {
+        setCities([...cityRes.value.data].sort((a: any, b: any) => a.name.localeCompare(b.name)));
+      }
+      if (catRes.status === "fulfilled") {
+        setCategories([...catRes.value.data].sort((a: any, b: any) => a.name.localeCompare(b.name)));
+      }
     } catch (error) {
       console.error("Failed to fetch partner data:", error);
     } finally {
@@ -116,24 +120,24 @@ export default function Dashboard() {
   const parseImages = (images: any) => {
     if (Array.isArray(images)) return images;
     if (typeof images === 'string') {
-      try { return JSON.parse(images); } catch(e) { return [images]; }
+      try { return JSON.parse(images); } catch (e) { return [images]; }
     }
     return [];
   };
 
   const handleImageUploadGeneric = async (
-    files: File[], 
-    currentList: string[], 
+    files: File[],
+    currentList: string[],
     setter: React.Dispatch<React.SetStateAction<string[]>>
   ) => {
     if (currentList.length + files.length > 4) {
       setFormError("Maximum 4 images allowed per service.");
       return;
     }
-    
+
     const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
     const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-    
+
     if (!cloudName || !uploadPreset) {
       setFormError("Cloudinary configuration missing in environment variables.");
       return;
@@ -177,7 +181,20 @@ export default function Dashboard() {
   const handleAddService = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
-    
+
+    const missing: string[] = [];
+    if (!serviceForm.title.trim()) missing.push("Listing Title");
+    if (!serviceForm.description.trim()) missing.push("Description");
+    if (!serviceForm.category_id) missing.push("Service Category");
+    if (!selectedEmirate) missing.push("Emirate");
+    if (!serviceForm.city_id) missing.push("Area");
+    if (images.length === 0) missing.push("Service Image (At least 1)");
+
+    if (missing.length > 0) {
+      setFormError(`Please complete all compulsory fields: ${missing.join(", ")}`);
+      return;
+    }
+
     if (services.length >= (profile?.services_limit || 6)) {
       setFormError("You have reached the maximum limit of services.");
       return;
@@ -204,6 +221,7 @@ export default function Dashboard() {
   };
 
   const handleOpenEditModal = (service: any) => {
+    setFormError("");
     setEditingServiceId(service.id);
     setEditServiceForm({
       title: service.title,
@@ -214,14 +232,14 @@ export default function Dashboard() {
       provider_type: service.provider_type || "Licensed Company"
     });
     setEditImages(parseImages(service.images));
-    
+
     const matchedCity = cities.find(c => c.id === service.city_id);
     if (matchedCity) {
       setSelectedEditEmirate(matchedCity.emirate_id.toString());
     } else {
       setSelectedEditEmirate("");
     }
-    
+
     setShowEditServiceModal(true);
   };
 
@@ -252,6 +270,21 @@ export default function Dashboard() {
   const handleAddDeal = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
+
+    const missing: string[] = [];
+    if (!dealForm.title.trim()) missing.push("Deal Title");
+    if (!dealForm.description.trim()) missing.push("Deal Description");
+    if (!dealForm.category_id) missing.push("Service Category");
+    if (!selectedDealEmirate) missing.push("Emirate");
+    if (!dealForm.city_id) missing.push("Area");
+    if (!dealForm.discount_desc.trim()) missing.push("Discount Description");
+    if (!dealForm.expiry_date) missing.push("Expiry Date");
+    if (dealImages.length === 0) missing.push("Deal Image (At least 1)");
+
+    if (missing.length > 0) {
+      setFormError(`Please complete all compulsory fields: ${missing.join(", ")}`);
+      return;
+    }
 
     if (deals.length >= (profile?.deals_limit || 2)) {
       setFormError("You have reached the maximum limit of deals.");
@@ -330,7 +363,7 @@ export default function Dashboard() {
       <Navbar />
 
       <main className="flex-grow w-full max-w-[1400px] mx-auto px-4 sm:px-6 md:px-8 py-10 pt-28">
-        
+
         {/* Top Header & Stats */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 mb-12 animate-fade-in">
           <div>
@@ -341,7 +374,7 @@ export default function Dashboard() {
               Manage, update or remove the services you have posted.
             </p>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
             {STATS.map((stat, idx) => (
               <div key={idx} className="w-full sm:w-56 bg-[#131313] border border-[#222] rounded-2xl p-5 flex flex-col gap-4 shadow-lg hover:border-[#333] transition-colors">
@@ -359,8 +392,8 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="w-full bg-[#222] h-1.5 rounded-full overflow-hidden">
-                  <div 
-                    className="bg-[#d4933a] h-full rounded-full" 
+                  <div
+                    className="bg-[#d4933a] h-full rounded-full"
                     style={{ width: `${stat.max > 0 ? (stat.current / stat.max) * 100 : 0}%` }}
                   ></div>
                 </div>
@@ -383,7 +416,7 @@ export default function Dashboard() {
                 </p>
               </div>
             </div>
-            <button onClick={() => setShowDealModal(true)} disabled={deals.length >= (profile?.deals_limit || 2)} className="cursor-pointer w-full sm:w-auto bg-[#d4933a] hover:bg-[#c28532] disabled:opacity-50 text-white px-5 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(212,147,58,0.2)] hover:shadow-[0_0_25px_rgba(212,147,58,0.4)]">
+            <button onClick={() => { setFormError(""); setShowDealModal(true); }} disabled={deals.length >= (profile?.deals_limit || 2)} className="cursor-pointer w-full sm:w-auto bg-[#d4933a] hover:bg-[#c28532] disabled:opacity-50 text-white px-5 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(212,147,58,0.2)] hover:shadow-[0_0_25px_rgba(212,147,58,0.4)]">
               <Plus className="w-4 h-4" strokeWidth={2.5} /> Add a new deal
             </button>
           </div>
@@ -401,7 +434,7 @@ export default function Dashboard() {
                   <div className="flex flex-col flex-1 p-5 sm:p-6">
                     <h3 className="font-medium text-[16px] mb-1.5 text-white">{deal.title || "Special Deal"}</h3>
                     <p className="text-[#aaa] text-xs sm:text-[13px] mb-4 leading-relaxed font-light">{deal.discount_desc}</p>
-                    
+
                     <div className="flex items-center gap-2 mb-6 text-[#d4933a] text-xs font-medium bg-[#d4933a]/5 w-fit px-3 py-1.5 rounded-lg border border-[#d4933a]/10">
                       <Briefcase className="w-3.5 h-3.5" />
                       <span>{deal.category?.name || "Service"}</span>
@@ -431,7 +464,7 @@ export default function Dashboard() {
             <h3 className="text-[#d4933a] font-medium text-lg tracking-wide flex items-center gap-2">
               <Briefcase className="w-5 h-5" /> All Services ({services.length})
             </h3>
-            <button onClick={() => setShowServiceModal(true)} disabled={services.length >= (profile?.services_limit || 6)} className="cursor-pointer bg-[#d4933a] hover:bg-[#c28532] disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all">
+            <button onClick={() => { setFormError(""); setShowServiceModal(true); }} disabled={services.length >= (profile?.services_limit || 6)} className="cursor-pointer bg-[#d4933a] hover:bg-[#c28532] disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all">
               <Plus className="w-4 h-4" /> Add Service
             </button>
           </div>
@@ -449,45 +482,45 @@ export default function Dashboard() {
                   {/* Service Image */}
                   <div className="relative w-full h-[200px] bg-[#1a1a1a] overflow-hidden">
                     {parseImages(service.images).length > 0 ? (
-                      <Image 
-                        src={parseImages(service.images)[0]} 
-                        alt={service.title} 
+                      <Image
+                        src={parseImages(service.images)[0]}
+                        alt={service.title}
                         fill
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105" 
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-xs text-[#555] bg-[#111]">No Image</div>
                     )}
-                    
+
                     <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10 text-[#d4933a] text-[10px] font-bold uppercase tracking-wider">
                       {service.category?.name || "Global Service"}
                     </div>
                   </div>
-                  
+
                   {/* Service Info */}
                   <div className="p-6 flex flex-col flex-1">
                     <h4 className="font-semibold text-lg text-white mb-2 line-clamp-1 group-hover:text-[#d4933a] transition-colors">{service.title}</h4>
                     <p className="text-gray-400 text-xs font-light leading-relaxed mb-6 line-clamp-3">{service.description}</p>
-                    
+
                     <div className="mt-auto border-t border-[#222] pt-5 flex items-center justify-between">
                       {/* Status */}
                       <div className="flex items-center gap-2">
                         <div className={`w-2.5 h-2.5 rounded-full ${service.is_active ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]'}`}></div>
                         <span className="text-xs text-gray-400 font-medium">{service.is_active ? 'Active' : 'Inactive'}</span>
                       </div>
-                      
+
                       {/* Actions */}
                       <div className="flex items-center gap-2">
-                        <button 
-                          onClick={() => handleOpenEditModal(service)} 
+                        <button
+                          onClick={() => handleOpenEditModal(service)}
                           className="cursor-pointer bg-[#222] hover:bg-[#333] border border-[#333] hover:border-[#d4933a] text-white hover:text-[#d4933a] p-2.5 rounded-xl transition-all"
                           title="Edit Service"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
-                        <button 
-                          onClick={() => handleDeleteService(service.id)} 
+                        <button
+                          onClick={() => handleDeleteService(service.id)}
                           className="cursor-pointer bg-[#222] hover:bg-red-500/10 border border-[#333] hover:border-red-500/30 text-gray-400 hover:text-red-400 p-2.5 rounded-xl transition-all"
                           title="Delete Service"
                         >
@@ -513,33 +546,33 @@ export default function Dashboard() {
               setServiceForm({ title: "", description: "", category_id: "", city_id: "", emergency_service: "Available 24/7", provider_type: "Licensed Company" });
               setFormError("");
             }} className="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer"><X className="w-5 h-5" /></button>
-            
+
             <div className="mb-6">
               <h2 className="text-xl sm:text-2xl font-serif text-white tracking-wide font-normal">Add New Service</h2>
               <p className="text-[#888] text-xs sm:text-sm mt-1">Create a service listing to attract clients.</p>
             </div>
-            
+
             {formError && (
               <div className="bg-red-500/10 border border-red-500/30 text-red-500 p-3.5 rounded-xl text-xs text-center mb-6">
                 {formError}
               </div>
             )}
-            
+
             <form onSubmit={handleAddService} className="flex flex-col gap-5">
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Listing Title</label>
-                <input required placeholder="e.g. Premium Bedroom AC Deep Cleaning" value={serviceForm.title} onChange={e => setServiceForm({...serviceForm, title: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
+                <input required placeholder="e.g. Premium Bedroom AC Deep Cleaning" value={serviceForm.title} onChange={e => setServiceForm({ ...serviceForm, title: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
               </div>
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Description</label>
-                <textarea required placeholder="Outline the service scope, tools, warranty, and pricing details..." value={serviceForm.description} onChange={e => setServiceForm({...serviceForm, description: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[100px]" />
+                <textarea required placeholder="Outline the service scope, tools, warranty, and pricing details..." value={serviceForm.description} onChange={e => setServiceForm({ ...serviceForm, description: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[100px]" />
               </div>
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Global Service Category</label>
-                <select required value={serviceForm.category_id} onChange={e => setServiceForm({...serviceForm, category_id: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                <select required value={serviceForm.category_id} onChange={e => setServiceForm({ ...serviceForm, category_id: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                   <option value="" className="bg-[#131313]">Select Service Category...</option>
                   {categories.map(c => <option key={c.id} value={c.id} className="bg-[#131313] text-white">{c.name}</option>)}
                 </select>
@@ -550,7 +583,7 @@ export default function Dashboard() {
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Emirate</label>
                   <select value={selectedEmirate} onChange={e => {
                     setSelectedEmirate(e.target.value);
-                    setServiceForm({...serviceForm, city_id: ""});
+                    setServiceForm({ ...serviceForm, city_id: "" });
                   }} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                     <option value="" className="bg-[#131313]">Select Emirate...</option>
                     {emirates.map(e => <option key={e.id} value={e.id} className="bg-[#131313] text-white">{e.name}</option>)}
@@ -559,7 +592,7 @@ export default function Dashboard() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Area</label>
-                  <select required disabled={!selectedEmirate} value={serviceForm.city_id} onChange={e => setServiceForm({...serviceForm, city_id: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 disabled:opacity-50">
+                  <select required disabled={!selectedEmirate} value={serviceForm.city_id} onChange={e => setServiceForm({ ...serviceForm, city_id: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 disabled:opacity-50">
                     <option value="" className="bg-[#131313]">Select Area...</option>
                     {cities.filter(c => c.emirate_id.toString() === selectedEmirate).map(c => <option key={c.id} value={c.id} className="bg-[#131313] text-white">{c.name}</option>)}
                   </select>
@@ -569,7 +602,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Emergency Availability</label>
-                  <select required value={serviceForm.emergency_service} onChange={e => setServiceForm({...serviceForm, emergency_service: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                  <select required value={serviceForm.emergency_service} onChange={e => setServiceForm({ ...serviceForm, emergency_service: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                     <option value="Available 24/7" className="bg-[#131313]">Available 24/7</option>
                     <option value="During business hours only" className="bg-[#131313]">During business hours only</option>
                     <option value="Not available" className="bg-[#131313]">Not available</option>
@@ -578,14 +611,14 @@ export default function Dashboard() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Provider Type</label>
-                  <select required value={serviceForm.provider_type} onChange={e => setServiceForm({...serviceForm, provider_type: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                  <select required value={serviceForm.provider_type} onChange={e => setServiceForm({ ...serviceForm, provider_type: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                     <option value="Licensed Company" className="bg-[#131313]">Licensed Company</option>
                     <option value="Freelancer" className="bg-[#131313]">Freelancer</option>
                     <option value="Individual Professional" className="bg-[#131313]">Individual Professional</option>
                   </select>
                 </div>
               </div>
-              
+
               <div className="flex flex-col gap-1.5 mt-1">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Service Images (Max 4)</label>
                 <div className="relative w-full border-2 border-dashed border-[#2a2a2a] hover:border-[#d4933a] bg-[#1c1c1c] rounded-xl py-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors group overflow-hidden">
@@ -601,14 +634,14 @@ export default function Dashboard() {
                       </span>
                     </>
                   )}
-                  <input 
-                    type="file" 
-                    multiple 
-                    accept="image/*" 
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
                     onChange={(e) => {
                       if (e.target.files) handleImageUploadGeneric(Array.from(e.target.files), images, setImages);
-                    }} 
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" 
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     disabled={uploadingImages}
                   />
                 </div>
@@ -640,33 +673,33 @@ export default function Dashboard() {
               setEditImages([]);
               setFormError("");
             }} className="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer"><X className="w-5 h-5" /></button>
-            
+
             <div className="mb-6">
               <h2 className="text-xl sm:text-2xl font-serif text-white tracking-wide font-normal">Edit Service</h2>
               <p className="text-[#888] text-xs sm:text-sm mt-1">Modify your service listing details.</p>
             </div>
-            
+
             {formError && (
               <div className="bg-red-500/10 border border-red-500/30 text-red-500 p-3.5 rounded-xl text-xs text-center mb-6">
                 {formError}
               </div>
             )}
-            
+
             <form onSubmit={handleEditService} className="flex flex-col gap-5">
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Listing Title</label>
-                <input required placeholder="e.g. Premium Bedroom AC Deep Cleaning" value={editServiceForm.title} onChange={e => setEditServiceForm({...editServiceForm, title: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
+                <input required placeholder="e.g. Premium Bedroom AC Deep Cleaning" value={editServiceForm.title} onChange={e => setEditServiceForm({ ...editServiceForm, title: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
               </div>
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Description</label>
-                <textarea required placeholder="Outline the service scope, tools, warranty, and pricing details..." value={editServiceForm.description} onChange={e => setEditServiceForm({...editServiceForm, description: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[100px]" />
+                <textarea required placeholder="Outline the service scope, tools, warranty, and pricing details..." value={editServiceForm.description} onChange={e => setEditServiceForm({ ...editServiceForm, description: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[100px]" />
               </div>
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Global Service Category</label>
-                <select required value={editServiceForm.category_id} onChange={e => setEditServiceForm({...editServiceForm, category_id: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                <select required value={editServiceForm.category_id} onChange={e => setEditServiceForm({ ...editServiceForm, category_id: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                   <option value="" className="bg-[#131313]">Select Service Category...</option>
                   {categories.map(c => <option key={c.id} value={c.id} className="bg-[#131313] text-white">{c.name}</option>)}
                 </select>
@@ -677,7 +710,7 @@ export default function Dashboard() {
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Emirate</label>
                   <select value={selectedEditEmirate} onChange={e => {
                     setSelectedEditEmirate(e.target.value);
-                    setEditServiceForm({...editServiceForm, city_id: ""});
+                    setEditServiceForm({ ...editServiceForm, city_id: "" });
                   }} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                     <option value="" className="bg-[#131313]">Select Emirate...</option>
                     {emirates.map(e => <option key={e.id} value={e.id} className="bg-[#131313] text-white">{e.name}</option>)}
@@ -686,7 +719,7 @@ export default function Dashboard() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Area</label>
-                  <select required disabled={!selectedEditEmirate} value={editServiceForm.city_id} onChange={e => setEditServiceForm({...editServiceForm, city_id: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 disabled:opacity-50">
+                  <select required disabled={!selectedEditEmirate} value={editServiceForm.city_id} onChange={e => setEditServiceForm({ ...editServiceForm, city_id: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 disabled:opacity-50">
                     <option value="" className="bg-[#131313]">Select Area...</option>
                     {cities.filter(c => c.emirate_id.toString() === selectedEditEmirate).map(c => <option key={c.id} value={c.id} className="bg-[#131313] text-white">{c.name}</option>)}
                   </select>
@@ -696,7 +729,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Emergency Availability</label>
-                  <select required value={editServiceForm.emergency_service} onChange={e => setEditServiceForm({...editServiceForm, emergency_service: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                  <select required value={editServiceForm.emergency_service} onChange={e => setEditServiceForm({ ...editServiceForm, emergency_service: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                     <option value="Available 24/7" className="bg-[#131313]">Available 24/7</option>
                     <option value="During business hours only" className="bg-[#131313]">During business hours only</option>
                     <option value="Not available" className="bg-[#131313]">Not available</option>
@@ -705,14 +738,14 @@ export default function Dashboard() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Provider Type</label>
-                  <select required value={editServiceForm.provider_type} onChange={e => setEditServiceForm({...editServiceForm, provider_type: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                  <select required value={editServiceForm.provider_type} onChange={e => setEditServiceForm({ ...editServiceForm, provider_type: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                     <option value="Licensed Company" className="bg-[#131313]">Licensed Company</option>
                     <option value="Freelancer" className="bg-[#131313]">Freelancer</option>
                     <option value="Individual Professional" className="bg-[#131313]">Individual Professional</option>
                   </select>
                 </div>
               </div>
-              
+
               <div className="flex flex-col gap-1.5 mt-1">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Service Images (Max 4)</label>
                 <div className="relative w-full border-2 border-dashed border-[#2a2a2a] hover:border-[#d4933a] bg-[#1c1c1c] rounded-xl py-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors group overflow-hidden">
@@ -728,14 +761,14 @@ export default function Dashboard() {
                       </span>
                     </>
                   )}
-                  <input 
-                    type="file" 
-                    multiple 
-                    accept="image/*" 
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
                     onChange={(e) => {
                       if (e.target.files) handleImageUploadGeneric(Array.from(e.target.files), editImages, setEditImages);
-                    }} 
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" 
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     disabled={uploadingImages}
                   />
                 </div>
@@ -775,32 +808,32 @@ export default function Dashboard() {
               setSelectedDealEmirate("");
               setFormError("");
             }} className="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer"><X className="w-5 h-5" /></button>
-            
+
             <div className="mb-6">
               <h2 className="text-xl sm:text-2xl font-serif text-white tracking-wide font-normal">Add Exclusive Deal</h2>
               <p className="text-[#888] text-xs sm:text-sm mt-1">Provide a special discount or offer to attract clients.</p>
             </div>
-            
+
             {formError && (
               <div className="bg-red-500/10 border border-red-500/30 text-red-500 p-3.5 rounded-xl text-xs text-center mb-6">
                 {formError}
               </div>
             )}
-            
+
             <form onSubmit={handleAddDeal} className="flex flex-col gap-5">
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Deal Title</label>
-                <input required placeholder="e.g. 50% Off AC Deep Cleaning & Disinfection" value={dealForm.title} onChange={e => setDealForm({...dealForm, title: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
+                <input required placeholder="e.g. 50% Off AC Deep Cleaning & Disinfection" value={dealForm.title} onChange={e => setDealForm({ ...dealForm, title: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
               </div>
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Deal Description</label>
-                <textarea required placeholder="Specify what the special discount covers and any terms..." value={dealForm.description} onChange={e => setDealForm({...dealForm, description: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[80px]" />
+                <textarea required placeholder="Specify what the special discount covers and any terms..." value={dealForm.description} onChange={e => setDealForm({ ...dealForm, description: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[80px]" />
               </div>
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Service Category</label>
-                <select required value={dealForm.category_id} onChange={e => setDealForm({...dealForm, category_id: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                <select required value={dealForm.category_id} onChange={e => setDealForm({ ...dealForm, category_id: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                   <option value="" className="bg-[#131313]">Select Service Category...</option>
                   {categories.map(c => <option key={c.id} value={c.id} className="bg-[#131313] text-white">{c.name}</option>)}
                 </select>
@@ -811,7 +844,7 @@ export default function Dashboard() {
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Emirate</label>
                   <select value={selectedDealEmirate} onChange={e => {
                     setSelectedDealEmirate(e.target.value);
-                    setDealForm({...dealForm, city_id: ""});
+                    setDealForm({ ...dealForm, city_id: "" });
                   }} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
                     <option value="" className="bg-[#131313]">Select Emirate...</option>
                     {emirates.map(e => <option key={e.id} value={e.id} className="bg-[#131313] text-white">{e.name}</option>)}
@@ -820,13 +853,13 @@ export default function Dashboard() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Area</label>
-                  <select required disabled={!selectedDealEmirate} value={dealForm.city_id} onChange={e => setDealForm({...dealForm, city_id: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 disabled:opacity-50">
+                  <select required disabled={!selectedDealEmirate} value={dealForm.city_id} onChange={e => setDealForm({ ...dealForm, city_id: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 disabled:opacity-50">
                     <option value="" className="bg-[#131313]">Select Area...</option>
                     {cities.filter(c => c.emirate_id.toString() === selectedDealEmirate).map(c => <option key={c.id} value={c.id} className="bg-[#131313] text-white">{c.name}</option>)}
                   </select>
                 </div>
               </div>
-              
+
               <div className="flex flex-col gap-1.5 mt-1">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Deal Images (Max 4)</label>
                 <div className="relative w-full border-2 border-dashed border-[#2a2a2a] hover:border-[#d4933a] bg-[#1c1c1c] rounded-xl py-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors group overflow-hidden">
@@ -842,14 +875,14 @@ export default function Dashboard() {
                       </span>
                     </>
                   )}
-                  <input 
-                    type="file" 
-                    multiple 
-                    accept="image/*" 
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
                     onChange={(e) => {
                       if (e.target.files) handleImageUploadGeneric(Array.from(e.target.files), dealImages, setDealImages);
-                    }} 
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" 
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     disabled={uploadingImages}
                   />
                 </div>
@@ -867,14 +900,14 @@ export default function Dashboard() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Discount Description</label>
-                <textarea required placeholder="e.g. 25% Flat Discount on all bookings this weekend" value={dealForm.discount_desc} onChange={e => setDealForm({...dealForm, discount_desc: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[80px]" />
+                <textarea required placeholder="e.g. 25% Flat Discount on all bookings this weekend" value={dealForm.discount_desc} onChange={e => setDealForm({ ...dealForm, discount_desc: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[80px]" />
               </div>
-              
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Expiry Date</label>
-                <input required type="date" value={dealForm.expiry_date} onChange={e => setDealForm({...dealForm, expiry_date: e.target.value})} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
+                <input required type="date" value={dealForm.expiry_date} onChange={e => setDealForm({ ...dealForm, expiry_date: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
               </div>
-              
+
               <button type="submit" disabled={uploadingImages || dealImages.length > 4} className="bg-[#d4933a] hover:bg-[#c28532] text-white py-3.5 rounded-xl font-bold mt-2 text-sm shadow-[0_0_15px_rgba(212,147,58,0.2)] hover:shadow-[0_0_25px_rgba(212,147,58,0.4)] cursor-pointer">Publish Deal</button>
             </form>
           </div>

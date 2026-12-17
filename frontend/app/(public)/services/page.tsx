@@ -221,6 +221,10 @@ export default function Services() {
   };
 
   const handleSearch = () => {
+    setIsServiceOpen(false);
+    setIsEmirateOpen(false);
+    setIsCityOpen(false);
+    setIsSortOpen(false);
     fetchServices(1);
   };
 
@@ -288,14 +292,19 @@ export default function Services() {
                 setIsServiceOpen(true);
                 setSelectedGlobalService("");
               }}
-              onFocus={() => setIsServiceOpen(true)}
+              onFocus={() => {
+                setIsServiceOpen(true);
+                setIsEmirateOpen(false);
+                setIsCityOpen(false);
+                setIsSortOpen(false);
+              }}
               className="w-full bg-transparent border-0 outline-none text-white placeholder-[#777] text-[14px] md:text-[15px] font-normal focus:ring-0"
             />
-            {isServiceOpen && searchQuery && (
+            {isServiceOpen && (
               <div className="absolute left-0 right-0 top-full mt-2 sm:mt-6 rounded-2xl bg-[#1c1c1c] border border-[#333] p-2 shadow-2xl z-50 flex flex-col gap-1 max-h-[250px] overflow-y-auto custom-scrollbar">
-                {globalServices.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase())).length > 0 ? (
+                {globalServices.filter(s => !searchQuery.trim() || s.name.toLowerCase().includes(searchQuery.trim().toLowerCase())).length > 0 ? (
                   globalServices
-                    .filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()))
+                    .filter(s => !searchQuery.trim() || s.name.toLowerCase().includes(searchQuery.trim().toLowerCase()))
                     .sort((a, b) => a.name.localeCompare(b.name))
                     .map((service) => (
                       <button
@@ -327,6 +336,8 @@ export default function Services() {
                 onClick={() => {
                   setIsEmirateOpen(!isEmirateOpen);
                   setIsCityOpen(false);
+                  setIsSortOpen(false);
+                  setIsServiceOpen(false);
                 }}
                 className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200"
               >
@@ -340,7 +351,7 @@ export default function Services() {
               </button>
 
               {isEmirateOpen && (
-                <div className="absolute left-0 right-0 md:left-4 md:right-auto top-full mt-2 md:w-[180px] rounded-2xl bg-[#1c1c1c] border border-[#333] p-2 shadow-2xl z-50 flex flex-col gap-1">
+                <div className="absolute left-0 right-0 md:left-4 md:right-auto top-full mt-2 md:w-[180px] max-h-[250px] overflow-y-auto rounded-2xl bg-[#1c1c1c] border border-[#333] p-2 shadow-2xl z-50 flex flex-col gap-1 custom-scrollbar">
                   <button
                     type="button"
                     onClick={() => {
@@ -384,6 +395,8 @@ export default function Services() {
                 onClick={() => {
                   setIsCityOpen(!isCityOpen);
                   setIsEmirateOpen(false);
+                  setIsSortOpen(false);
+                  setIsServiceOpen(false);
                 }}
                 className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 disabled:opacity-50"
               >
@@ -441,6 +454,7 @@ export default function Services() {
                   setIsSortOpen(!isSortOpen);
                   setIsEmirateOpen(false);
                   setIsCityOpen(false);
+                  setIsServiceOpen(false);
                 }}
                 className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200"
               >

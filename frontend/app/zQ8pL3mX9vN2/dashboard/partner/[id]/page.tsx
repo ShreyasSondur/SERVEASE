@@ -33,7 +33,7 @@ export default function PartnerDetailsPage() {
       try {
         await api.patch(`/admin/verify/${partner.id}`);
         setPartner({ ...partner, status: "VERIFIED", is_verified: true });
-        router.push("/admin/dashboard?tab=Partners");
+        router.push("/zQ8pL3mX9vN2/dashboard?tab=Partners");
       } catch (e) {
         console.error(e);
       }

@@ -251,8 +251,8 @@ export default function AdminDashboard() {
       setCatName("");
       setCatDesc("");
       fetchData();
-    } catch (e) {
-      setCatalogMsg({ type: "error", text: "Failed to add service" });
+    } catch (e: any) {
+      setCatalogMsg({ type: "error", text: e?.response?.data?.detail || "Failed to add service" });
     }
   };
 
@@ -263,8 +263,8 @@ export default function AdminDashboard() {
       setCatalogMsg({ type: "success", text: "Emirate added successfully" });
       setEmirateName("");
       fetchData();
-    } catch (e) {
-      setCatalogMsg({ type: "error", text: "Failed to add Emirate" });
+    } catch (e: any) {
+      setCatalogMsg({ type: "error", text: e?.response?.data?.detail || "Failed to add Emirate" });
     }
   };
 
@@ -279,8 +279,8 @@ export default function AdminDashboard() {
       setCatalogMsg({ type: "success", text: "Area added successfully" });
       setCityName("");
       fetchData();
-    } catch (e) {
-      setCatalogMsg({ type: "error", text: "Failed to add area" });
+    } catch (e: any) {
+      setCatalogMsg({ type: "error", text: e?.response?.data?.detail || "Failed to add area" });
     }
   };
 
@@ -290,8 +290,8 @@ export default function AdminDashboard() {
         await api.delete(`/admin/categories/${id}`);
         setCatalogMsg({ type: "success", text: "Global Service deleted successfully" });
         fetchData();
-      } catch (e) {
-        setCatalogMsg({ type: "error", text: "Failed to delete service category" });
+      } catch (e: any) {
+        setCatalogMsg({ type: "error", text: e?.response?.data?.detail || "Failed to delete service category" });
       }
     }
   };
@@ -302,8 +302,8 @@ export default function AdminDashboard() {
         await api.delete(`/admin/emirates/${id}`);
         setCatalogMsg({ type: "success", text: "Emirate deleted successfully" });
         fetchData();
-      } catch (e) {
-        setCatalogMsg({ type: "error", text: "Failed to delete emirate" });
+      } catch (e: any) {
+        setCatalogMsg({ type: "error", text: e?.response?.data?.detail || "Failed to delete emirate" });
       }
     }
   };
@@ -328,9 +328,10 @@ export default function AdminDashboard() {
     if (confirm("Are you sure you want to delete this city?")) {
       try {
         await api.delete(`/admin/cities/${id}`);
+        setCatalogMsg({ type: "success", text: "Area deleted successfully" });
         fetchData();
-      } catch (e) {
-        console.error(e);
+      } catch (e: any) {
+        setCatalogMsg({ type: "error", text: e?.response?.data?.detail || "Failed to delete area" });
       }
     }
   };

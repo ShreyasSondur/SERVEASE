@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Wrench, Snowflake, Zap, ArrowRight, Droplets, Wind, Hammer } from "lucide-react";
 
 export default function PopularServices() {
@@ -90,10 +91,13 @@ export default function PopularServices() {
                                     </p>
                                 </div>
                                 <div className="absolute bottom-3 right-4 sm:bottom-4 sm:right-4 lg:bottom-5 lg:right-5">
-                                    <button className="text-[#D08931] text-[10px] sm:text-[11px] lg:text-[13px] flex items-center hover:opacity-80 transition-opacity group">
+                                    <Link
+                                        href={`/services?q=${encodeURIComponent(service.title)}`}
+                                        className="text-[#D08931] text-[10px] sm:text-[11px] lg:text-[13px] flex items-center hover:opacity-80 transition-opacity group"
+                                    >
                                         Search
                                         <ArrowRight className="ml-1 w-2.5 h-2.5 sm:w-3 sm:h-3 lg:w-3.5 lg:h-3.5 transition-transform group-hover:translate-x-1" />
-                                    </button>
+                                    </Link>
                                 </div>
                             </div>
                         </div>

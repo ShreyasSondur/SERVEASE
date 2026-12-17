@@ -14,12 +14,17 @@ export default function OtpVerification() {
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(60);
   const [tempToken, setTempToken] = useState<string | null>(null);
+  const [targetEmail, setTargetEmail] = useState<string | null>(null);
   
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
-    // Retrieve temp token
+    // Retrieve temp token and target email
     const token = sessionStorage.getItem("temp_token");
+    const email = sessionStorage.getItem("otp_email");
+    if (email) {
+      setTargetEmail(email);
+    }
     if (!token) {
       setError("No active login session found. Please log in again.");
     } else {
@@ -96,6 +101,7 @@ export default function OtpVerification() {
         setSuccess("Verification successful! Redirecting...");
         localStorage.setItem("token", response.data.access_token);
         sessionStorage.removeItem("temp_token");
+        sessionStorage.removeItem("otp_email");
         
         // Redirect to target path
         const urlParams = new URLSearchParams(window.location.search);
@@ -127,10 +133,11 @@ export default function OtpVerification() {
     setResending(true);
 
     try {
-      await api.post("/auth/resend-otp", {
+      const res = await api.post("/auth/resend-otp", {
         temp_token: tempToken,
       });
-      setSuccess("A new 6-digit verification code has been sent to your email.");
+      const sentTo = res.data?.otp_email || targetEmail;
+      setSuccess(`A new 6-digit verification code has been sent to ${sentTo || "your email"}.`);
       setCooldown(60);
       setOtp(Array(6).fill(""));
       inputRefs.current[0]?.focus();
@@ -160,7 +167,12 @@ export default function OtpVerification() {
               Security Verification
             </h1>
             <p className="text-[#888] text-sm leading-relaxed px-4">
-              Enter the 6-digit verification code sent to your registered admin email address.
+              Enter the 6-digit verification code sent to{" "}
+              {targetEmail ? (
+                <span className="text-[#d4933a] font-medium break-all">{targetEmail}</span>
+              ) : (
+                "your registered admin email address"
+              )}.
             </p>
           </div>
 
