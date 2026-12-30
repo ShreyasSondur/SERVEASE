@@ -348,7 +348,7 @@ export default function Deals() {
                           setSelectedGlobalService(service.id.toString());
                           setIsServiceOpen(false);
                         }}
-                        className="w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 text-[#D4D2CD] hover:text-white hover:bg-white/5"
+                        className="w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 text-[#D4D2CD] hover:text-white hover:bg-white/5 cursor-pointer"
                       >
                         {service.name}
                       </button>
@@ -372,7 +372,7 @@ export default function Deals() {
                   setIsSortOpen(false);
                   setIsServiceOpen(false);
                 }}
-                className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200"
+                className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 cursor-pointer"
               >
                 <div className="flex items-center gap-2 truncate">
                   <MapPin className="w-4 h-4 text-white/50 shrink-0" strokeWidth={1.5} />
@@ -392,7 +392,7 @@ export default function Deals() {
                       setSelectedCity("");
                       setIsEmirateOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedEmirate === ""
+                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedEmirate === ""
                       ? "bg-[#d4933a]/10 text-[#d4933a] font-medium"
                       : "text-[#D4D2CD] hover:text-white hover:bg-white/5"
                       }`}
@@ -408,7 +408,7 @@ export default function Deals() {
                         setSelectedCity("");
                         setIsEmirateOpen(false);
                       }}
-                      className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedEmirate === e.id.toString()
+                      className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedEmirate === e.id.toString()
                         ? "bg-[#d4933a]/10 text-[#d4933a] font-medium"
                         : "text-[#D4D2CD] hover:text-white hover:bg-white/5"
                         }`}
@@ -431,7 +431,7 @@ export default function Deals() {
                   setIsSortOpen(false);
                   setIsServiceOpen(false);
                 }}
-                className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 disabled:opacity-50"
+                className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
               >
                 <div className="flex items-center gap-2 truncate">
                   <Target className="w-4 h-4 text-white/50 shrink-0" strokeWidth={1.5} />
@@ -450,7 +450,7 @@ export default function Deals() {
                       setSelectedCity("");
                       setIsCityOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedCity === ""
+                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedCity === ""
                       ? "bg-[#d4933a]/10 text-[#d4933a] font-medium"
                       : "text-[#D4D2CD] hover:text-white hover:bg-white/5"
                       }`}
@@ -467,7 +467,7 @@ export default function Deals() {
                           setSelectedCity(c.id.toString());
                           setIsCityOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedCity === c.id.toString()
+                        className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedCity === c.id.toString()
                           ? "bg-[#d4933a]/10 text-[#d4933a] font-medium"
                           : "text-[#D4D2CD] hover:text-white hover:bg-white/5"
                           }`}
@@ -489,7 +489,7 @@ export default function Deals() {
                   setIsCityOpen(false);
                   setIsServiceOpen(false);
                 }}
-                className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200"
+                className="flex items-center justify-between w-full gap-3 text-left text-sm md:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 cursor-pointer"
               >
                 <div className="flex items-center gap-2 truncate">
                   <Filter className="w-4 h-4 text-white/50 shrink-0" strokeWidth={1.5} />
@@ -508,7 +508,7 @@ export default function Deals() {
                       setSelectedSort("");
                       setIsSortOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedSort === "" ? "bg-[#d4933a]/10 text-[#d4933a] font-medium" : "text-[#D4D2CD] hover:text-white hover:bg-white/5"}`}
+                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedSort === "" ? "bg-[#d4933a]/10 text-[#d4933a] font-medium" : "text-[#D4D2CD] hover:text-white hover:bg-white/5"}`}
                   >
                     Newest to Oldest
                   </button>
@@ -518,7 +518,7 @@ export default function Deals() {
                       setSelectedSort("oldest");
                       setIsSortOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedSort === "oldest" ? "bg-[#d4933a]/10 text-[#d4933a] font-medium" : "text-[#D4D2CD] hover:text-white hover:bg-white/5"}`}
+                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedSort === "oldest" ? "bg-[#d4933a]/10 text-[#d4933a] font-medium" : "text-[#D4D2CD] hover:text-white hover:bg-white/5"}`}
                   >
                     Oldest to Newest
                   </button>
@@ -528,7 +528,7 @@ export default function Deals() {
                       setSelectedSort("alpha_asc");
                       setIsSortOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedSort === "alpha_asc" ? "bg-[#d4933a]/10 text-[#d4933a] font-medium" : "text-[#D4D2CD] hover:text-white hover:bg-white/5"}`}
+                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedSort === "alpha_asc" ? "bg-[#d4933a]/10 text-[#d4933a] font-medium" : "text-[#D4D2CD] hover:text-white hover:bg-white/5"}`}
                   >
                     Alphabetical (A-Z)
                   </button>
@@ -538,7 +538,7 @@ export default function Deals() {
                       setSelectedSort("alpha_desc");
                       setIsSortOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedSort === "alpha_desc" ? "bg-[#d4933a]/10 text-[#d4933a] font-medium" : "text-[#D4D2CD] hover:text-white hover:bg-white/5"}`}
+                    className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedSort === "alpha_desc" ? "bg-[#d4933a]/10 text-[#d4933a] font-medium" : "text-[#D4D2CD] hover:text-white hover:bg-white/5"}`}
                   >
                     Alphabetical (Z-A)
                   </button>

@@ -188,7 +188,7 @@ export default function Hero() {
                               setSelectedGlobalServiceId(service.id.toString());
                               setIsServiceOpen(false);
                             }}
-                            className="w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 text-[#D4D2CD] hover:text-white hover:bg-white/5"
+                            className="w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 text-[#D4D2CD] hover:text-white hover:bg-white/5 cursor-pointer"
                           >
                             {service.name}
                           </button>
@@ -212,7 +212,7 @@ export default function Hero() {
                       setIsCityOpen(false);
                       setIsServiceOpen(false);
                     }}
-                    className="flex items-center justify-between w-full gap-3 text-left text-sm sm:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 disabled:opacity-50"
+                    className="flex items-center justify-between w-full gap-3 text-left text-sm sm:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
                     <div className="flex items-center gap-2">
                       <MapPin className="w-4 h-4 text-[#888]" strokeWidth={1.5} />
@@ -234,7 +234,7 @@ export default function Hero() {
                           setSelectedCityId("");
                           setIsEmirateOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedEmirateId === ""
+                        className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedEmirateId === ""
                           ? "bg-[#d4933a]/10 text-[#d4933a] font-medium"
                           : "text-[#D4D2CD] hover:text-white hover:bg-white/5"
                           }`}
@@ -249,7 +249,7 @@ export default function Hero() {
                             setSelectedEmirateId(em.id.toString());
                             setIsEmirateOpen(false);
                           }}
-                          className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedEmirateId === em.id.toString()
+                          className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedEmirateId === em.id.toString()
                             ? "bg-[#d4933a]/10 text-[#d4933a] font-medium"
                             : "text-[#D4D2CD] hover:text-white hover:bg-white/5"
                             }`}
@@ -271,7 +271,7 @@ export default function Hero() {
                       setIsEmirateOpen(false);
                       setIsServiceOpen(false);
                     }}
-                    className="flex items-center justify-between w-full gap-3 text-left text-sm sm:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 disabled:opacity-50"
+                    className="flex items-center justify-between w-full gap-3 text-left text-sm sm:text-[14px] font-medium text-white hover:text-[#d4933a] transition-colors duration-200 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
                     <div className="flex items-center gap-2">
                       <Target className="w-4 h-4 text-[#888]" strokeWidth={1.5} />
@@ -292,7 +292,7 @@ export default function Hero() {
                           setSelectedCityId("");
                           setIsCityOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedCityId === ""
+                        className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedCityId === ""
                           ? "bg-[#d4933a]/10 text-[#d4933a] font-medium"
                           : "text-[#D4D2CD] hover:text-white hover:bg-white/5"
                           }`}
@@ -307,7 +307,7 @@ export default function Hero() {
                             setSelectedCityId(city.id.toString());
                             setIsCityOpen(false);
                           }}
-                          className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 ${selectedCityId === city.id.toString()
+                          className={`w-full text-left px-4 py-2.5 text-sm rounded-xl transition-all duration-150 cursor-pointer ${selectedCityId === city.id.toString()
                             ? "bg-[#d4933a]/10 text-[#d4933a] font-medium"
                             : "text-[#D4D2CD] hover:text-white hover:bg-white/5"
                             }`}
