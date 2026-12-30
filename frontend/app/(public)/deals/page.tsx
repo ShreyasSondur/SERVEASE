@@ -9,10 +9,13 @@ import {
   Calendar, Target, CheckCircle2, X, MessageCircle, Phone, Tag, Briefcase, Filter
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import api from "@/lib/api";
+import { buildLoginRedirectUrl, requireAuthenticatedUser } from "@/lib/auth";
 import ImageCarousel from "@/components/ImageCarousel";
 
 export default function Deals() {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [deals, setDeals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,8 +38,24 @@ export default function Deals() {
   const [selectedSort, setSelectedSort] = useState("");
 
   useEffect(() => {
+    let isCancelled = false;
+
     const fetchCatalogAndDeals = async () => {
       try {
+        const me = await requireAuthenticatedUser(router);
+        if (!me || isCancelled) return;
+
+        setUserProfile(me);
+        setIsLoggedIn(true);
+        setCheckedAuth(true);
+
+        api.get("/ads").then(res => {
+          if (isCancelled) return;
+          const adsMap: Record<string, any> = {};
+          res.data.forEach((ad: any) => adsMap[ad.position] = ad);
+          setAds(adsMap);
+        }).catch(() => { });
+
         const catalogPromise = Promise.all([
           api.get("/catalog/emirates"),
           api.get("/catalog/cities"),
@@ -62,6 +81,7 @@ export default function Deals() {
           catalogPromise,
           dealsPromise.catch(() => null)
         ]);
+        if (isCancelled) return;
 
         setEmirates(emRes.data);
         setCities(cityRes.data);
@@ -103,18 +123,6 @@ export default function Deals() {
           }
         }
 
-        const token = localStorage.getItem("token");
-        if (token) {
-          try {
-            const userRes = await api.get("/auth/me");
-            setUserProfile(userRes.data);
-          } catch (e) {
-            console.error(e);
-          }
-        }
-        setIsLoggedIn(!!token);
-        setCheckedAuth(true);
-
         if ((emirateParam && emirateId) || (areaParam && cityId)) {
           let refinedUrl = `/deals/?page=1&limit=${limit}&`;
           if (emirateId) refinedUrl += `emirate_id=${emirateId}&`;
@@ -123,6 +131,7 @@ export default function Deals() {
           else if (qParam) refinedUrl += `q=${encodeURIComponent(qParam)}&`;
 
           const response = await api.get(refinedUrl);
+          if (isCancelled) return;
           setDeals(response.data.items || []);
           setTotalItems(response.data.total || 0);
           setTotalPages(Math.ceil((response.data.total || 0) / limit) || 1);
@@ -135,11 +144,15 @@ export default function Deals() {
       } catch (err) {
         console.error("Failed to load catalog and search deals:", err);
       } finally {
-        setLoading(false);
+        if (!isCancelled) setLoading(false);
       }
     };
     fetchCatalogAndDeals();
-  }, []);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [router]);
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [checkedAuth, setCheckedAuth] = useState(false);
@@ -183,12 +196,13 @@ export default function Deals() {
   }, []);
 
   useEffect(() => {
+    if (!isLoggedIn) return;
     api.get("/ads").then(res => {
       const adsMap: Record<string, any> = {};
       res.data.forEach((ad: any) => adsMap[ad.position] = ad);
       setAds(adsMap);
     }).catch(() => { });
-  }, []);
+  }, [isLoggedIn]);
 
   const fetchDeals = async (pageToFetch = 1) => {
     setLoading(true);
@@ -211,8 +225,10 @@ export default function Deals() {
       setTotalPages(Math.ceil((response.data.total || 0) / limit) || 1);
       setCurrentPage(pageToFetch);
     } catch (error: any) {
-      if (error.response?.status === 401) {
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        localStorage.removeItem("token");
         setIsLoggedIn(false);
+        router.replace(buildLoginRedirectUrl());
       }
       console.error("Failed to fetch deals:", error);
     } finally {
@@ -264,6 +280,21 @@ export default function Deals() {
 
   const currentEmirateName = emirates.find(e => e.id.toString() === selectedEmirate)?.name || "All Emirates";
   const currentCityName = cities.find(c => c.id.toString() === selectedCity)?.name || "All Areas";
+
+  if (!checkedAuth || !isLoggedIn) {
+    return (
+      <div className="relative min-h-screen bg-[#111111] flex flex-col w-full font-sans text-white">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center pt-24 pb-16 px-4">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="w-8 h-8 border-2 border-[#d4933a] border-t-transparent rounded-full animate-spin" />
+            <p className="text-white/60 text-sm">Verifying your session...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen bg-[#111111] flex flex-col w-full font-sans">

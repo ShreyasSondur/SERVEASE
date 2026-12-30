@@ -5,6 +5,7 @@ import { Search, MapPin, ChevronDown, ArrowRight, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import api from "@/lib/api";
+import { buildLoginRedirectUrl } from "@/lib/auth";
 
 export default function Hero() {
   const router = useRouter();
@@ -105,6 +106,10 @@ export default function Hero() {
     let url = `/services?q=${encodeURIComponent(searchQuery)}&emirate=${encodeURIComponent(emirateName)}&area=${encodeURIComponent(cityName)}`;
     if (selectedGlobalServiceId) {
       url += `&category_id=${selectedGlobalServiceId}`;
+    }
+    if (!localStorage.getItem("token")) {
+      router.push(buildLoginRedirectUrl(url));
+      return;
     }
     router.push(url);
   };

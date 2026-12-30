@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import { User, BadgeCheck, MapPin, X, Phone, MessageCircle, Calendar, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import api from "@/lib/api";
+import { buildLoginRedirectUrl, requireAuthenticatedUser } from "@/lib/auth";
 import ImageCarousel from "@/components/ImageCarousel";
 
 export default function ServiceDetail() {
@@ -26,24 +27,40 @@ export default function ServiceDetail() {
   const [phoneError, setPhoneError] = useState("");
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token);
-    setCheckedAuth(true);
+    let isCancelled = false;
 
-    const fetchService = async () => {
+    const loadService = async () => {
       try {
-        const res = await api.get(`/services/${params.id}`);
-        setService(res.data);
+        const me = await requireAuthenticatedUser(router);
+        if (!me || isCancelled) return;
+
+        setUserProfile(me);
+        setIsLoggedIn(true);
+        setCheckedAuth(true);
+
+        if (params.id) {
+          const res = await api.get(`/services/${params.id}`);
+          if (!isCancelled) setService(res.data);
+        }
       } catch (err: any) {
-        setError(err.response?.data?.detail || "Failed to load service details.");
+        if (err?.response?.status === 401 || err?.response?.status === 403) {
+          localStorage.removeItem("token");
+          router.replace(buildLoginRedirectUrl());
+          return;
+        }
+        if (!isCancelled) {
+          setError(err.response?.data?.detail || "Failed to load service details.");
+        }
       } finally {
-        setLoading(false);
+        if (!isCancelled) setLoading(false);
       }
     };
-    if (params.id) {
-      fetchService();
-    }
-  }, [params.id]);
+    loadService();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [params.id, router]);
 
   const handleContactClick = async () => {
     if (!localStorage.getItem("token")) {

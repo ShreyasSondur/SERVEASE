@@ -8,6 +8,7 @@ import Image from "next/image";
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
+import { requireAuthenticatedUser } from "@/lib/auth";
 import axios from "axios";
 import { compressImage } from "@/lib/imageCompressor";
 
@@ -54,13 +55,9 @@ export default function BecomePartner() {
   useEffect(() => {
     const checkRole = async () => {
       try {
-        const token = localStorage.getItem("token");
-        if (!token) {
-          setCheckingAuth(false);
-          return;
-        }
-        const res = await api.get("/auth/me");
-        const role = res.data.role;
+        const me = await requireAuthenticatedUser(router);
+        if (!me) return;
+        const role = me.role;
         if (role === "PARTNER" || role === "ADMIN") {
           router.push("/partners/dashboard");
           return;

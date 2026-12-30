@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import { User, BadgeCheck, MapPin, X, Phone, MessageCircle, Calendar, Tag, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import api from "@/lib/api";
+import { buildLoginRedirectUrl, requireAuthenticatedUser } from "@/lib/auth";
 import ImageCarousel from "@/components/ImageCarousel";
 
 export default function DealDetail() {
@@ -26,24 +27,40 @@ export default function DealDetail() {
   const [phoneError, setPhoneError] = useState("");
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token);
-    setCheckedAuth(true);
+    let isCancelled = false;
 
-    const fetchDeal = async () => {
+    const loadDeal = async () => {
       try {
-        const res = await api.get(`/deals/${params.id}`);
-        setDeal(res.data);
+        const me = await requireAuthenticatedUser(router);
+        if (!me || isCancelled) return;
+
+        setUserProfile(me);
+        setIsLoggedIn(true);
+        setCheckedAuth(true);
+
+        if (params.id) {
+          const res = await api.get(`/deals/${params.id}`);
+          if (!isCancelled) setDeal(res.data);
+        }
       } catch (err: any) {
-        setError(err.response?.data?.detail || "Failed to load deal details.");
+        if (err?.response?.status === 401 || err?.response?.status === 403) {
+          localStorage.removeItem("token");
+          router.replace(buildLoginRedirectUrl());
+          return;
+        }
+        if (!isCancelled) {
+          setError(err.response?.data?.detail || "Failed to load deal details.");
+        }
       } finally {
-        setLoading(false);
+        if (!isCancelled) setLoading(false);
       }
     };
-    if (params.id) {
-      fetchDeal();
-    }
-  }, [params.id]);
+    loadDeal();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [params.id, router]);
 
   const handleContactClick = async () => {
     if (!localStorage.getItem("token")) {
