@@ -7,6 +7,7 @@ const api = axios.create({
   baseURL: API_URL,
   headers: {
     "Content-Type": "application/json",
+    "X-App-Secret": process.env.NEXT_PUBLIC_APP_SECRET || "SERVIZ_APP_PROD_SECRET_KEY_2026",
   },
 });
 

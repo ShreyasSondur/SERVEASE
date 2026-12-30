@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [showServiceModal, setShowServiceModal] = useState(false);
   const [showEditServiceModal, setShowEditServiceModal] = useState(false);
   const [showDealModal, setShowDealModal] = useState(false);
+  const [showEditDealModal, setShowEditDealModal] = useState(false);
 
   // Form states
   const [serviceForm, setServiceForm] = useState({ title: "", description: "", category_id: "", city_id: "", emergency_service: "Available 24/7", provider_type: "Licensed Company" });
@@ -47,6 +48,19 @@ export default function Dashboard() {
   });
   const [dealImages, setDealImages] = useState<string[]>([]);
   const [selectedDealEmirate, setSelectedDealEmirate] = useState("");
+
+  // Edit Deal Form states
+  const [editingDealId, setEditingDealId] = useState<number | null>(null);
+  const [editDealForm, setEditDealForm] = useState({
+    title: "",
+    description: "",
+    category_id: "",
+    city_id: "",
+    discount_desc: "",
+    expiry_date: ""
+  });
+  const [editDealImages, setEditDealImages] = useState<string[]>([]);
+  const [selectedEditDealEmirate, setSelectedEditDealEmirate] = useState("");
 
   const [formError, setFormError] = useState("");
   const [userRole, setUserRole] = useState<string | null>(null);
@@ -247,6 +261,19 @@ export default function Dashboard() {
     e.preventDefault();
     setFormError("");
 
+    const missing: string[] = [];
+    if (!editServiceForm.title.trim()) missing.push("Listing Title");
+    if (!editServiceForm.description.trim()) missing.push("Description");
+    if (!editServiceForm.category_id) missing.push("Service Category");
+    if (!selectedEditEmirate) missing.push("Emirate");
+    if (!editServiceForm.city_id) missing.push("Area");
+    if (editImages.length === 0) missing.push("Service Image (At least 1)");
+
+    if (missing.length > 0) {
+      setFormError(`Please complete all compulsory fields: ${missing.join(", ")}`);
+      return;
+    }
+
     try {
       await api.put(`/services/${editingServiceId}`, {
         title: editServiceForm.title,
@@ -299,7 +326,7 @@ export default function Dashboard() {
         city_id: parseInt(dealForm.city_id),
         images: dealImages,
         discount_desc: dealForm.discount_desc,
-        expiry_date: new Date(dealForm.expiry_date).toISOString()
+        expiry_date: new Date(`${dealForm.expiry_date}T23:59:59Z`).toISOString()
       });
 
       setShowDealModal(false);
@@ -319,8 +346,74 @@ export default function Dashboard() {
     }
   };
 
+  const handleOpenEditDealModal = (deal: any) => {
+    setFormError("");
+    setEditingDealId(deal.id);
+    const expiryDateStr = deal.expiry_date
+      ? new Date(deal.expiry_date).toISOString().split("T")[0]
+      : "";
+    setEditDealForm({
+      title: deal.title || "",
+      description: deal.description || "",
+      category_id: deal.category_id ? deal.category_id.toString() : "",
+      city_id: deal.city_id ? deal.city_id.toString() : "",
+      discount_desc: deal.discount_desc || "",
+      expiry_date: expiryDateStr,
+    });
+    setEditDealImages(parseImages(deal.images));
+
+    const matchedCity = cities.find(c => c.id === deal.city_id);
+    if (matchedCity) {
+      setSelectedEditDealEmirate(matchedCity.emirate_id.toString());
+    } else {
+      setSelectedEditDealEmirate("");
+    }
+
+    setShowEditDealModal(true);
+  };
+
+  const handleEditDeal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError("");
+
+    const missing: string[] = [];
+    if (!editDealForm.title.trim()) missing.push("Deal Title");
+    if (!editDealForm.description.trim()) missing.push("Deal Description");
+    if (!editDealForm.category_id) missing.push("Service Category");
+    if (!selectedEditDealEmirate) missing.push("Emirate");
+    if (!editDealForm.city_id) missing.push("Area");
+    if (!editDealForm.discount_desc.trim()) missing.push("Discount Description");
+    if (!editDealForm.expiry_date) missing.push("Expiry Date");
+    if (editDealImages.length === 0) missing.push("Deal Image (At least 1)");
+
+    if (missing.length > 0) {
+      setFormError(`Please complete all compulsory fields: ${missing.join(", ")}`);
+      return;
+    }
+
+    try {
+      await api.put(`/partner/deals/${editingDealId}`, {
+        title: editDealForm.title,
+        description: editDealForm.description,
+        category_id: parseInt(editDealForm.category_id),
+        city_id: parseInt(editDealForm.city_id),
+        images: editDealImages,
+        discount_desc: editDealForm.discount_desc,
+        expiry_date: new Date(`${editDealForm.expiry_date}T23:59:59Z`).toISOString()
+      });
+
+      setShowEditDealModal(false);
+      setEditingDealId(null);
+      setEditDealImages([]);
+      setSelectedEditDealEmirate("");
+      fetchData();
+    } catch (err: any) {
+      setFormError(err.response?.data?.detail || "Failed to update deal");
+    }
+  };
+
   const handleDeleteService = async (id: number) => {
-    if (confirm("Are you sure you want to delete this service? All deals associated with this service will also be removed.")) {
+    if (confirm("Are you sure you want to delete this service?")) {
       try {
         await api.delete(`/partner/services/${id}`);
         fetchData();
@@ -428,7 +521,9 @@ export default function Dashboard() {
             ) : deals.length === 0 ? (
               <div className="text-[#888]">No deals posted yet.</div>
             ) : (
-              deals.map((deal: any) => (
+              deals.map((deal: any) => {
+                const isExpired = deal.expiry_date ? new Date(deal.expiry_date).getTime() < Date.now() : false;
+                return (
                 <div key={deal.id} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-2xl flex flex-col sm:flex-row overflow-hidden group hover:border-[#d4933a]/50 transition-colors shadow-lg">
                   {/* Content */}
                   <div className="flex flex-col flex-1 p-5 sm:p-6">
@@ -442,10 +537,13 @@ export default function Dashboard() {
 
                     <div className="mt-auto border-t border-[#2a2a2a] pt-4 flex items-center justify-between">
                       <div className="flex items-center gap-2 text-xs">
-                        <div className={`w-2 h-2 rounded-full ${deal.is_active ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]'}`}></div>
-                        <span className="text-[#aaa] font-medium">{deal.is_active ? 'Active' : 'Inactive'}</span>
+                        <div className={`w-2 h-2 rounded-full ${deal.is_active && !isExpired ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]'}`}></div>
+                        <span className="text-[#aaa] font-medium">{isExpired ? 'Expired' : deal.is_active ? 'Active' : 'Inactive'}</span>
                       </div>
                       <div className="flex items-center gap-4">
+                        <button onClick={() => handleOpenEditDealModal(deal)} className="cursor-pointer flex items-center gap-1.5 text-xs text-[#888] hover:text-[#d4933a] transition-colors font-medium">
+                          <Pencil className="w-3.5 h-3.5" /> Edit
+                        </button>
                         <button onClick={() => handleDeleteDeal(deal.id)} className="cursor-pointer flex items-center gap-1.5 text-xs text-[#888] hover:text-red-400 transition-colors font-medium">
                           <Trash2 className="w-3.5 h-3.5" /> Delete
                         </button>
@@ -453,7 +551,8 @@ export default function Dashboard() {
                     </div>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
@@ -486,6 +585,7 @@ export default function Dashboard() {
                         src={parseImages(service.images)[0]}
                         alt={service.title}
                         fill
+                        unoptimized
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
@@ -543,6 +643,7 @@ export default function Dashboard() {
             <button onClick={() => {
               setShowServiceModal(false);
               setImages([]);
+              setSelectedEmirate("");
               setServiceForm({ title: "", description: "", category_id: "", city_id: "", emergency_service: "Available 24/7", provider_type: "Licensed Company" });
               setFormError("");
             }} className="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer"><X className="w-5 h-5" /></button>
@@ -671,6 +772,7 @@ export default function Dashboard() {
               setShowEditServiceModal(false);
               setEditingServiceId(null);
               setEditImages([]);
+              setSelectedEditEmirate("");
               setFormError("");
             }} className="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer"><X className="w-5 h-5" /></button>
 
@@ -708,7 +810,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Emirate</label>
-                  <select value={selectedEditEmirate} onChange={e => {
+                  <select required value={selectedEditEmirate} onChange={e => {
                     setSelectedEditEmirate(e.target.value);
                     setEditServiceForm({ ...editServiceForm, city_id: "" });
                   }} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
@@ -842,7 +944,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Emirate</label>
-                  <select value={selectedDealEmirate} onChange={e => {
+                  <select required value={selectedDealEmirate} onChange={e => {
                     setSelectedDealEmirate(e.target.value);
                     setDealForm({ ...dealForm, city_id: "" });
                   }} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
@@ -905,10 +1007,127 @@ export default function Dashboard() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Expiry Date</label>
-                <input required type="date" value={dealForm.expiry_date} onChange={e => setDealForm({ ...dealForm, expiry_date: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
+                <input required type="date" min={new Date().toISOString().split("T")[0]} value={dealForm.expiry_date} onChange={e => setDealForm({ ...dealForm, expiry_date: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
               </div>
 
               <button type="submit" disabled={uploadingImages || dealImages.length > 4} className="bg-[#d4933a] hover:bg-[#c28532] text-white py-3.5 rounded-xl font-bold mt-2 text-sm shadow-[0_0_15px_rgba(212,147,58,0.2)] hover:shadow-[0_0_25px_rgba(212,147,58,0.4)] cursor-pointer">Publish Deal</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Deal Modal */}
+      {showEditDealModal && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#131313] border border-[#222] rounded-[2rem] p-6 sm:p-8 w-full max-w-xl relative text-white animate-fade-in shadow-2xl overflow-y-auto max-h-[90vh] custom-scrollbar">
+            <button onClick={() => {
+              setShowEditDealModal(false);
+              setEditingDealId(null);
+              setEditDealImages([]);
+              setSelectedEditDealEmirate("");
+              setFormError("");
+            }} className="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer"><X className="w-5 h-5" /></button>
+
+            <div className="mb-6">
+              <h2 className="text-xl sm:text-2xl font-serif text-white tracking-wide font-normal">Edit Exclusive Deal</h2>
+              <p className="text-[#888] text-xs sm:text-sm mt-1">Update your deal details or extend its expiry date.</p>
+            </div>
+
+            {formError && (
+              <div className="bg-red-500/10 border border-red-500/30 text-red-500 p-3.5 rounded-xl text-xs text-center mb-6">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleEditDeal} className="flex flex-col gap-5">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Deal Title</label>
+                <input required placeholder="e.g. 50% Off AC Deep Cleaning & Disinfection" value={editDealForm.title} onChange={e => setEditDealForm({ ...editDealForm, title: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Deal Description</label>
+                <textarea required placeholder="Specify what the special discount covers and any terms..." value={editDealForm.description} onChange={e => setEditDealForm({ ...editDealForm, description: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[80px]" />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Service Category</label>
+                <select required value={editDealForm.category_id} onChange={e => setEditDealForm({ ...editDealForm, category_id: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                  <option value="" className="bg-[#131313]">Select Service Category...</option>
+                  {categories.map(c => <option key={c.id} value={c.id} className="bg-[#131313] text-white">{c.name}</option>)}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Emirate</label>
+                  <select required value={selectedEditDealEmirate} onChange={e => {
+                    setSelectedEditDealEmirate(e.target.value);
+                    setEditDealForm({ ...editDealForm, city_id: "" });
+                  }} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0">
+                    <option value="" className="bg-[#131313]">Select Emirate...</option>
+                    {emirates.map(e => <option key={e.id} value={e.id} className="bg-[#131313] text-white">{e.name}</option>)}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Area</label>
+                  <select required disabled={!selectedEditDealEmirate} value={editDealForm.city_id} onChange={e => setEditDealForm({ ...editDealForm, city_id: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 disabled:opacity-50">
+                    <option value="" className="bg-[#131313]">Select Area...</option>
+                    {cities.filter(c => c.emirate_id.toString() === selectedEditDealEmirate).map(c => <option key={c.id} value={c.id} className="bg-[#131313] text-white">{c.name}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5 mt-1">
+                <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Deal Images (Max 4)</label>
+                <div className="relative w-full border-2 border-dashed border-[#2a2a2a] hover:border-[#d4933a] bg-[#1c1c1c] rounded-xl py-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors group overflow-hidden">
+                  {uploadingImages ? (
+                    <div className="flex items-center gap-2 text-[#d4933a] text-xs font-semibold uppercase">
+                      <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className="w-5 h-5 text-[#888] group-hover:text-[#d4933a] transition-colors" />
+                      <span className="text-[#666] text-[11px] font-semibold uppercase tracking-wider group-hover:text-[#d4933a] transition-colors">
+                        {editDealImages.length > 0 ? `Upload More Images (${editDealImages.length}/4)` : "Upload Images"}
+                      </span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    onChange={(e) => {
+                      if (e.target.files) handleImageUploadGeneric(Array.from(e.target.files), editDealImages, setEditDealImages);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    disabled={uploadingImages}
+                  />
+                </div>
+              </div>
+              {editDealImages.length > 0 && (
+                <div className="grid grid-cols-4 gap-3 mt-1">
+                  {editDealImages.map((img, idx) => (
+                    <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-[#2a2a2a] group/thumb">
+                      <img src={img} alt="preview" className="w-full h-full object-cover" />
+                      <button type="button" onClick={() => setEditDealImages(editDealImages.filter((_, i) => i !== idx))} className="absolute top-1 right-1 bg-black/85 hover:bg-red-500 text-white rounded-full p-1 transition-colors cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Discount Description</label>
+                <textarea required placeholder="e.g. 25% Flat Discount on all bookings this weekend" value={editDealForm.discount_desc} onChange={e => setEditDealForm({ ...editDealForm, discount_desc: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-white rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0 min-h-[80px]" />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[#888] text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase pl-1">Expiry Date</label>
+                <input required type="date" min={new Date().toISOString().split("T")[0]} value={editDealForm.expiry_date} onChange={e => setEditDealForm({ ...editDealForm, expiry_date: e.target.value })} className="w-full bg-[#1c1c1c] border border-[#2a2a2a] focus:border-[#d4933a] focus:bg-[#222] text-[#aaa] rounded-xl py-3.5 px-4 outline-none text-[13px] transition-colors focus:ring-0" />
+              </div>
+
+              <button type="submit" disabled={uploadingImages || editDealImages.length > 4} className="bg-[#d4933a] hover:bg-[#c28532] text-white py-3.5 rounded-xl font-bold mt-2 text-sm shadow-[0_0_15px_rgba(212,147,58,0.2)] hover:shadow-[0_0_25px_rgba(212,147,58,0.4)] cursor-pointer">Save Changes</button>
             </form>
           </div>
         </div>

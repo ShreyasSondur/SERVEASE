@@ -17,19 +17,57 @@ export default function Login() {
   const [signupUrl, setSignupUrl] = useState("/signup");
 
   useEffect(() => {
-    // Check if URL has ?token=... from OAuth callback
-    const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get("token");
-    if (token) {
-      localStorage.setItem("token", token);
-      const redirectPath = urlParams.get("redirect") || "/";
-      window.location.href = redirectPath;
-    }
-    
-    // Carry over query params to signup link
-    if (window.location.search) {
-      setSignupUrl(`/signup${window.location.search}`);
-    }
+    const handleOAuthCallback = async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const oauthError = urlParams.get("error");
+      if (oauthError) {
+        setError(oauthError);
+      }
+
+      const token = urlParams.get("token");
+      const isNew = urlParams.get("is_new");
+      if (token) {
+        localStorage.setItem("token", token);
+        let redirectPath = urlParams.get("redirect") || "/";
+
+        if (isNew === "true") {
+          window.location.href = `/signup/phone?redirect=${encodeURIComponent(redirectPath)}`;
+          return;
+        }
+
+        if (redirectPath === "/partners/becomePartner") {
+          try {
+            const userRes = await api.get("/auth/me");
+            const role = userRes.data.role;
+            if (role === "PARTNER" || role === "ADMIN") {
+              redirectPath = "/partners/dashboard";
+            }
+          } catch (meErr) {
+            console.error("Failed to fetch user role on login", meErr);
+          }
+        } else if (redirectPath === "/") {
+          try {
+            const userRes = await api.get("/auth/me");
+            const role = userRes.data.role;
+            if (role === "ADMIN" || role === "MODERATOR") {
+              redirectPath = "/zQ8pL3mX9vN2/dashboard";
+            }
+          } catch (meErr) {
+            console.error("Failed to fetch user role on login", meErr);
+          }
+        }
+
+        window.location.href = redirectPath;
+        return;
+      }
+
+      // Carry over query params to signup link (excluding transient OAuth params)
+      const redirectParam = urlParams.get("redirect");
+      if (redirectParam) {
+        setSignupUrl(`/signup?redirect=${encodeURIComponent(redirectParam)}`);
+      }
+    };
+    handleOAuthCallback();
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -97,8 +135,14 @@ export default function Login() {
   };
 
   const handleGoogleLogin = () => {
-    // Redirect to backend Google auth endpoint
-    window.location.href = `${API_URL}/auth/google/login?prompt=select_account`;
+    // Redirect to backend Google auth endpoint while preserving origin and redirect target
+    const urlParams = new URLSearchParams(window.location.search);
+    const redirectParam = urlParams.get("redirect");
+    const callbackBase = `${window.location.origin}/login`;
+    const redirectUrl = redirectParam
+      ? `${callbackBase}?redirect=${encodeURIComponent(redirectParam)}`
+      : callbackBase;
+    window.location.href = `${API_URL}/auth/google/login?prompt=select_account&redirect_url=${encodeURIComponent(redirectUrl)}`;
   };
 
   return (

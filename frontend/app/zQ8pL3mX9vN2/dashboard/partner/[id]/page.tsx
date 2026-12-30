@@ -13,9 +13,23 @@ export default function PartnerDetailsPage() {
   const [partner, setPartner] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
-    const fetchPartner = async () => {
+    const checkAuthAndFetch = async () => {
+      try {
+        const authRes = await api.get("/auth/me");
+        if (authRes.data.role !== "ADMIN" && authRes.data.role !== "MODERATOR") {
+          window.location.href = "/login";
+          return;
+        }
+        setAuthorized(true);
+      } catch {
+        window.location.href = "/login";
+        return;
+      }
+
       try {
         const res = await api.get(`/admin/partners/${params.id}`);
         setPartner(res.data);
@@ -25,42 +39,45 @@ export default function PartnerDetailsPage() {
         setLoading(false);
       }
     };
-    fetchPartner();
+    checkAuthAndFetch();
   }, [params.id]);
 
   const verifyPartner = async () => {
     if (confirm("Are you sure you want to verify this partner?")) {
+      setActionError("");
       try {
         await api.patch(`/admin/verify/${partner.id}`);
         setPartner({ ...partner, status: "VERIFIED", is_verified: true });
         router.push("/zQ8pL3mX9vN2/dashboard?tab=Partners");
-      } catch (e) {
-        console.error(e);
+      } catch (e: any) {
+        setActionError(e.response?.data?.detail || "Failed to verify partner.");
       }
     }
   };
 
   const suspendPartner = async () => {
+    setActionError("");
     try {
       await api.patch(`/admin/suspend/${partner.id}`);
       setPartner({ ...partner, status: "SUSPENDED", is_verified: false });
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      setActionError(e.response?.data?.detail || "Failed to suspend partner.");
     }
   };
 
   const banPartner = async () => {
     if (confirm("Are you sure you want to ban this partner?")) {
+      setActionError("");
       try {
         await api.patch(`/admin/ban/${partner.id}`);
         setPartner({ ...partner, status: "BANNED", is_verified: false });
-      } catch (e) {
-        console.error(e);
+      } catch (e: any) {
+        setActionError(e.response?.data?.detail || "Failed to ban partner.");
       }
     }
   };
 
-  if (loading) {
+  if (!authorized || loading) {
     return <div className="min-h-screen bg-[#0b0a0a] flex items-center justify-center text-white">Loading...</div>;
   }
 
@@ -81,6 +98,12 @@ export default function PartnerDetailsPage() {
         <button onClick={() => router.back()} className="cursor-pointer flex items-center gap-2 text-[#888] hover:text-[#d4933a] mb-8 transition-colors text-sm font-medium">
           <ArrowLeft className="w-4 h-4" /> Back to Dashboard
         </button>
+
+        {actionError && (
+          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/40 rounded-xl text-red-400 text-sm">
+            {actionError}
+          </div>
+        )}
 
         <div className="bg-[#111] border border-[#222] rounded-[2rem] overflow-hidden shadow-2xl">
           {/* Header */}
@@ -205,6 +228,7 @@ export default function PartnerDetailsPage() {
                     width={800}
                     height={500}
                     sizes="100vw"
+                    unoptimized
                     className="w-full h-auto object-contain transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">

@@ -8,12 +8,17 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-16">
           {/* Brand */}
           <div className="flex flex-col gap-4">
-            <Link href="/" className="inline-flex items-center gap-1">
-              <span className="text-2xl font-black italic tracking-wide text-white uppercase select-none">
-                SERV
-                <span className="text-gold font-extrabold text-glow">IZ</span>
-              </span>
-            </Link>
+            <div className="flex flex-col gap-1">
+              <Link href="/" className="inline-flex items-center gap-1 w-fit">
+                <span className="text-2xl font-black italic tracking-wide text-white uppercase select-none">
+                  SERV
+                  <span className="text-gold font-extrabold text-glow">IZ</span>
+                </span>
+              </Link>
+              <p className="text-white/55 font-sans text-xs tracking-wide">
+                Product of Luxaur Middle East F.Z.E
+              </p>
+            </div>
             <p className="text-white/40 font-sans text-sm leading-relaxed max-w-[280px]">
               Find trusted professionals for every services you&apos;re looking.
             </p>
@@ -85,7 +90,7 @@ export default function Footer() {
       <div className="border-t border-white/5">
         <div className="w-full mx-auto px-6 lg:px-12 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-white/30 text-xs font-sans">
-            © 2026 Lauxertech. All rights reserved
+            © 2026 luxaurmiddleeast. All rights reserved
           </p>
           <Link
             href="/privacy"
