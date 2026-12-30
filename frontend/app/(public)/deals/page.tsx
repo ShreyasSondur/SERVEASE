@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
-import { buildLoginRedirectUrl, requireAuthenticatedUser } from "@/lib/auth";
+import { buildLoginRedirectUrl, clearAuthToken, getAuthToken, requireAuthenticatedUser } from "@/lib/auth";
 import ImageCarousel from "@/components/ImageCarousel";
 
 export default function Deals() {
@@ -226,7 +226,7 @@ export default function Deals() {
       setCurrentPage(pageToFetch);
     } catch (error: any) {
       if (error.response?.status === 401 || error.response?.status === 403) {
-        localStorage.removeItem("token");
+        clearAuthToken();
         setIsLoggedIn(false);
         router.replace(buildLoginRedirectUrl());
       }
@@ -247,7 +247,7 @@ export default function Deals() {
   };
 
   const handleContact = async (deal: any) => {
-    if (!localStorage.getItem("token")) {
+    if (!getAuthToken()) {
       setSelectedServiceForContact(deal);
       setShowAuthRequiredModal(true);
       return;

@@ -5,7 +5,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
-import api, { API_URL } from "@/lib/api";
+import api, { API_URL, setAuthToken } from "@/lib/api";
 
 export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
@@ -54,7 +54,7 @@ export default function Signup() {
         });
 
         if (loginResponse.data.access_token) {
-          localStorage.setItem("token", loginResponse.data.access_token);
+          setAuthToken(loginResponse.data.access_token, true);
           const urlParams = new URLSearchParams(window.location.search);
           let redirectPath = urlParams.get("redirect") || "/";
 

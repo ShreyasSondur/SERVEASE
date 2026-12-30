@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, User } from "lucide-react";
 import AuthModal from "./AuthModal";
+import api, { clearAuthToken, getAuthToken } from "@/lib/api";
 
 // Country configuration with custom SVG flags
 const IndiaFlag = (
@@ -171,24 +172,22 @@ export default function Navbar() {
     window.addEventListener("scroll", handleScroll);
 
     // Check auth status
-    const token = localStorage.getItem("token");
+    const token = getAuthToken();
     if (token) {
       setIsLoggedIn(true);
       // Fetch user role
-      import("@/lib/api").then(({ default: api }) => {
-        api.get("/auth/me")
-          .then((res) => {
-            setUserRole(res.data.role);
-            setIsLoading(false);
-          })
-          .catch((err) => {
-            console.error("Failed to fetch user role in navbar", err);
-            // If token is invalid, log them out
-            localStorage.removeItem("token");
-            setIsLoggedIn(false);
-            setIsLoading(false);
-          });
-      });
+      api.get("/auth/me")
+        .then((res) => {
+          setUserRole(res.data.role);
+          setIsLoading(false);
+        })
+        .catch((err) => {
+          console.error("Failed to fetch user role in navbar", err);
+          // If token is invalid, log them out
+          clearAuthToken();
+          setIsLoggedIn(false);
+          setIsLoading(false);
+        });
     } else {
       setIsLoggedIn(false);
       setIsLoading(false);
@@ -198,7 +197,7 @@ export default function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    clearAuthToken();
     setIsLoggedIn(false);
     window.location.reload();
   };

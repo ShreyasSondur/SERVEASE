@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Lock, RefreshCw, CheckCircle, AlertCircle } from "lucide-react";
-import api from "@/lib/api";
+import api, { setAuthToken } from "@/lib/api";
 
 export default function OtpVerification() {
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
@@ -99,7 +99,9 @@ export default function OtpVerification() {
 
       if (response.data.access_token) {
         setSuccess("Verification successful! Redirecting...");
-        localStorage.setItem("token", response.data.access_token);
+        const shouldRemember = sessionStorage.getItem("remember_me") !== "false";
+        setAuthToken(response.data.access_token, shouldRemember);
+        sessionStorage.removeItem("remember_me");
         sessionStorage.removeItem("temp_token");
         sessionStorage.removeItem("otp_email");
         

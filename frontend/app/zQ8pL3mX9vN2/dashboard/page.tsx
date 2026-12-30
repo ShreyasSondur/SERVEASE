@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import api from "@/lib/api";
+import api, { clearAuthToken } from "@/lib/api";
 import Link from "next/link";
 import {
   Home,
@@ -185,7 +185,7 @@ export default function AdminDashboard() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    clearAuthToken();
     window.location.href = "/login";
   };
 

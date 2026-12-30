@@ -5,13 +5,14 @@ import { User, ShoppingCart, TrendingUp, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import AuthModal from "./AuthModal";
+import { getAuthToken } from "@/lib/api";
 
 export default function BecomePartner() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
     useEffect(() => {
-        const token = localStorage.getItem("token");
+        const token = getAuthToken();
         setIsLoggedIn(!!token);
     }, []);
 

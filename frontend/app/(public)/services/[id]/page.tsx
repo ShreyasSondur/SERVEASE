@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 import { User, BadgeCheck, MapPin, X, Phone, MessageCircle, Calendar, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import api from "@/lib/api";
-import { buildLoginRedirectUrl, requireAuthenticatedUser } from "@/lib/auth";
+import { buildLoginRedirectUrl, clearAuthToken, getAuthToken, requireAuthenticatedUser } from "@/lib/auth";
 import ImageCarousel from "@/components/ImageCarousel";
 
 export default function ServiceDetail() {
@@ -44,7 +44,7 @@ export default function ServiceDetail() {
         }
       } catch (err: any) {
         if (err?.response?.status === 401 || err?.response?.status === 403) {
-          localStorage.removeItem("token");
+          clearAuthToken();
           router.replace(buildLoginRedirectUrl());
           return;
         }
@@ -63,7 +63,7 @@ export default function ServiceDetail() {
   }, [params.id, router]);
 
   const handleContactClick = async () => {
-    if (!localStorage.getItem("token")) {
+    if (!getAuthToken()) {
       setShowAuthRequiredModal(true);
       return;
     }

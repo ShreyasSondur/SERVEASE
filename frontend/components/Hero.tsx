@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { Search, MapPin, ChevronDown, ArrowRight, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import api from "@/lib/api";
+import api, { getAuthToken } from "@/lib/api";
 import { buildLoginRedirectUrl } from "@/lib/auth";
 
 export default function Hero() {
@@ -107,7 +107,7 @@ export default function Hero() {
     if (selectedGlobalServiceId) {
       url += `&category_id=${selectedGlobalServiceId}`;
     }
-    if (!localStorage.getItem("token")) {
+    if (!getAuthToken()) {
       router.push(buildLoginRedirectUrl(url));
       return;
     }

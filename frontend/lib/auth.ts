@@ -1,4 +1,6 @@
-import api from "@/lib/api";
+import api, { clearAuthToken, getAuthToken, setAuthToken } from "@/lib/api";
+
+export { clearAuthToken, getAuthToken, setAuthToken };
 
 export function buildLoginRedirectUrl(targetPath?: string): string {
   const path =
@@ -18,7 +20,7 @@ export async function requireAuthenticatedUser(router: {
 }): Promise<any | null> {
   if (typeof window === "undefined") return null;
 
-  const token = localStorage.getItem("token");
+  const token = getAuthToken();
   if (!token) {
     router.replace(buildLoginRedirectUrl());
     return null;
@@ -30,7 +32,7 @@ export async function requireAuthenticatedUser(router: {
   } catch (err: any) {
     const status = err?.response?.status;
     if (status === 401 || status === 403 || status === 400) {
-      localStorage.removeItem("token");
+      clearAuthToken();
       router.replace(buildLoginRedirectUrl());
       return null;
     }

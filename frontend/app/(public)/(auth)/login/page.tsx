@@ -5,7 +5,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
-import api, { API_URL } from "@/lib/api";
+import api, { API_URL, setAuthToken } from "@/lib/api";
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -15,8 +15,15 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [signupUrl, setSignupUrl] = useState("/signup");
+  const [forgotPasswordUrl, setForgotPasswordUrl] = useState("/forgot-password");
 
   useEffect(() => {
+    const savedEmail = localStorage.getItem("remembered_email");
+    if (savedEmail) {
+      setEmail(savedEmail);
+      setRememberMe(true);
+    }
+
     const handleOAuthCallback = async () => {
       const urlParams = new URLSearchParams(window.location.search);
       const oauthError = urlParams.get("error");
@@ -27,7 +34,9 @@ export default function Login() {
       const token = urlParams.get("token");
       const isNew = urlParams.get("is_new");
       if (token) {
-        localStorage.setItem("token", token);
+        const shouldRemember = sessionStorage.getItem("remember_me") !== "false";
+        sessionStorage.removeItem("remember_me");
+        setAuthToken(token, shouldRemember);
         let redirectPath = urlParams.get("redirect") || "/";
 
         if (isNew === "true") {
@@ -61,10 +70,12 @@ export default function Login() {
         return;
       }
 
-      // Carry over query params to signup link (excluding transient OAuth params)
+      // Carry over query params to signup & forgot-password links (excluding transient OAuth params)
       const redirectParam = urlParams.get("redirect");
       if (redirectParam) {
-        setSignupUrl(`/signup?redirect=${encodeURIComponent(redirectParam)}`);
+        const encoded = encodeURIComponent(redirectParam);
+        setSignupUrl(`/signup?redirect=${encoded}`);
+        setForgotPasswordUrl(`/forgot-password?redirect=${encoded}`);
       }
     };
     handleOAuthCallback();
@@ -80,6 +91,13 @@ export default function Login() {
       const formData = new URLSearchParams();
       formData.append("username", email);
       formData.append("password", password);
+      formData.append("remember_me", rememberMe ? "true" : "false");
+
+      if (rememberMe) {
+        localStorage.setItem("remembered_email", email.trim());
+      } else {
+        localStorage.removeItem("remembered_email");
+      }
 
       const response = await api.post("/auth/login", formData, {
         headers: {
@@ -89,6 +107,7 @@ export default function Login() {
 
       if (response.data.requires_otp) {
         sessionStorage.setItem("temp_token", response.data.temp_token);
+        sessionStorage.setItem("remember_me", rememberMe ? "true" : "false");
         if (response.data.otp_email) {
           sessionStorage.setItem("otp_email", response.data.otp_email);
         }
@@ -99,7 +118,7 @@ export default function Login() {
       }
 
       if (response.data.access_token) {
-        localStorage.setItem("token", response.data.access_token);
+        setAuthToken(response.data.access_token, rememberMe);
         const urlParams = new URLSearchParams(window.location.search);
         let redirectPath = urlParams.get("redirect") || "/";
         
@@ -135,6 +154,7 @@ export default function Login() {
   };
 
   const handleGoogleLogin = () => {
+    sessionStorage.setItem("remember_me", rememberMe ? "true" : "false");
     // Redirect to backend Google auth endpoint while preserving origin and redirect target
     const urlParams = new URLSearchParams(window.location.search);
     const redirectParam = urlParams.get("redirect");
@@ -222,13 +242,17 @@ export default function Login() {
 
             {/* Remember me & Forgot Password */}
             <div className="flex items-center justify-between mt-1 mb-1">
-              <label className="flex items-center gap-3 group">
+              <button
+                type="button"
+                aria-pressed={rememberMe}
+                onClick={() => setRememberMe(!rememberMe)}
+                className="flex items-center gap-3 group cursor-pointer"
+              >
                 <div
-                  className={`w-4 h-4 rounded border flex items-center justify-center transition-colors cursor-pointer ${rememberMe
+                  className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${rememberMe
                     ? "bg-[#d4933a] border-[#d4933a]"
                     : "bg-transparent border-[#555] group-hover:border-[#d4933a]"
                     }`}
-                  onClick={() => setRememberMe(!rememberMe)}
                 >
                   {rememberMe && (
                     <svg viewBox="0 0 14 14" fill="none" className="w-3 h-3 text-white">
@@ -242,13 +266,13 @@ export default function Login() {
                     </svg>
                   )}
                 </div>
-                <span className="text-[#e2e2e2] text-sm hover:text-white transition-colors select-none">
+                <span className="text-[#e2e2e2] text-sm group-hover:text-white transition-colors select-none">
                   Remember me
                 </span>
-              </label>
-              <a href="#" className="text-[#d4933a] text-sm cursor-pointer font-medium hover:underline">
+              </button>
+              <Link href={forgotPasswordUrl} className="text-[#d4933a] text-sm cursor-pointer font-medium hover:underline">
                 Forgot Password?
-              </a>
+              </Link>
             </div>
 
             {/* Submit Button */}
