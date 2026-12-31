@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "@/styles/globals.css";
 import { Analytics } from '@vercel/analytics/next';
+import AuthGate from "@/components/AuthGate";
 
 const cormorant = localFont({
   src: [
@@ -55,7 +56,9 @@ export default function RootLayout({
       lang="en"
       className={`${cormorant.variable} ${dmSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#101010] text-white font-sans">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#101010] text-white font-sans">
+        <AuthGate>{children}</AuthGate>
+      </body>
       <Analytics />
     </html>
   );

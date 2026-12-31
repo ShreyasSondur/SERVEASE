@@ -199,7 +199,7 @@ export default function Navbar() {
   const handleLogout = () => {
     clearAuthToken();
     setIsLoggedIn(false);
-    window.location.reload();
+    window.location.href = "/login";
   };
 
   const isHomePage = pathname === "/";
@@ -265,38 +265,40 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Desktop Navigation - Absolutely Centered */}
-          <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 z-0">
-            <nav className="flex items-center gap-8 lg:gap-10 text-[16px] lg:text-[18px] font-semibold font-serif font-normal tracking-wide">
-              <Link
-                href="/"
-                className={`${pathname === "/" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors duration-200`}
-              >
-                Home
-              </Link>
+          {/* Desktop Navigation - Absolutely Centered (only when logged in) */}
+          {isLoggedIn && (
+            <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 z-0">
+              <nav className="flex items-center gap-8 lg:gap-10 text-[16px] lg:text-[18px] font-semibold font-serif font-normal tracking-wide">
+                <Link
+                  href="/"
+                  className={`${pathname === "/" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors duration-200`}
+                >
+                  Home
+                </Link>
 
-              <Link
-                href="/services"
-                className={`${pathname === "/services" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors duration-200`}
-              >
-                Services
-              </Link>
+                <Link
+                  href="/services"
+                  className={`${pathname === "/services" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors duration-200`}
+                >
+                  Services
+                </Link>
 
-              <Link
-                href="/deals"
-                className={`${pathname === "/deals" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors duration-200`}
-              >
-                Deals
-              </Link>
+                <Link
+                  href="/deals"
+                  className={`${pathname === "/deals" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors duration-200`}
+                >
+                  Deals
+                </Link>
 
-              <Link
-                href="/contact"
-                className={`${pathname === "/contact" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors duration-200`}
-              >
-                Contact Us
-              </Link>
-            </nav>
-          </div>
+                <Link
+                  href="/contact"
+                  className={`${pathname === "/contact" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors duration-200`}
+                >
+                  Contact Us
+                </Link>
+              </nav>
+            </div>
+          )}
 
           {/* Desktop Right Actions */}
           <div className="hidden md:flex items-center gap-6 lg:gap-8 z-10">
@@ -367,17 +369,17 @@ export default function Navbar() {
             ) : (
               <>
                 <Link
-                  href={`/login?redirect=${pathname}`}
+                  href="/login"
                   className="text-[16px] lg:text-[18px] font-serif font-normal text-white hover:text-gold transition-colors duration-200"
                 >
                   Login
                 </Link>
 
                 <Link
-                  href="/login?redirect=/partners/becomePartner"
+                  href="/signup"
                   className="relative inline-flex items-center justify-center rounded-full border border-gold py-2 px-6 tracking-wide text-base md:text-[17px] lg:text-lg font-serif font-bold text-gold hover:bg-gold/10 transition-colors"
                 >
-                  Become a partner
+                  Sign Up
                 </Link>
               </>
             )}
@@ -413,39 +415,43 @@ export default function Navbar() {
         id="mobile-menu"
       >
         <div className="space-y-5 px-6 py-6 pb-8 font-serif">
-          <Link
-            href="/"
-            onClick={() => setIsOpen(false)}
-            className={`block text-[18px] font-normal ${pathname === "/" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors`}
-          >
-            Home
-          </Link>
+          {isLoggedIn && (
+            <>
+              <Link
+                href="/"
+                onClick={() => setIsOpen(false)}
+                className={`block text-[18px] font-normal ${pathname === "/" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors`}
+              >
+                Home
+              </Link>
 
-          <Link
-            href="/services"
-            onClick={() => setIsOpen(false)}
-            className={`block text-[18px] font-normal ${pathname === "/services" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors`}
-          >
-            Services
-          </Link>
+              <Link
+                href="/services"
+                onClick={() => setIsOpen(false)}
+                className={`block text-[18px] font-normal ${pathname === "/services" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors`}
+              >
+                Services
+              </Link>
 
-          <Link
-            href="/deals"
-            onClick={() => setIsOpen(false)}
-            className={`block text-[18px] font-normal ${pathname === "/deals" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors`}
-          >
-            Deals
-          </Link>
+              <Link
+                href="/deals"
+                onClick={() => setIsOpen(false)}
+                className={`block text-[18px] font-normal ${pathname === "/deals" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors`}
+              >
+                Deals
+              </Link>
 
-          <Link
-            href="/contact"
-            onClick={() => setIsOpen(false)}
-            className={`block text-[18px] font-normal ${pathname === "/contact" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors`}
-          >
-            Contact Us
-          </Link>
+              <Link
+                href="/contact"
+                onClick={() => setIsOpen(false)}
+                className={`block text-[18px] font-normal ${pathname === "/contact" ? "text-gold" : "text-[#D4D2CD] hover:text-white"} transition-colors`}
+              >
+                Contact Us
+              </Link>
 
-          <div className="h-px bg-white/10 my-4" />
+              <div className="h-px bg-white/10 my-4" />
+            </>
+          )}
 
           {isLoading ? (
             <div className="text-white/40 text-sm font-serif py-2">Loading...</div>
@@ -497,7 +503,6 @@ export default function Navbar() {
                 onClick={() => {
                   setIsOpen(false);
                   handleLogout();
-                  window.location.reload();
                 }}
                 className="block text-[18px] font-normal text-red-500 hover:text-red-400 transition-colors text-left w-full cursor-pointer"
               >
@@ -507,7 +512,7 @@ export default function Navbar() {
           ) : (
             <>
               <Link
-                href={`/login?redirect=${pathname}`}
+                href="/login"
                 onClick={() => setIsOpen(false)}
                 className="block text-[18px] font-normal text-[#D4D2CD] hover:text-white transition-colors"
               >
@@ -515,11 +520,11 @@ export default function Navbar() {
               </Link>
 
               <Link
-                href="/login?redirect=/partners/becomePartner"
+                href="/signup"
                 onClick={() => setIsOpen(false)}
                 className="mt-4 block w-full text-center rounded-full border border-gold py-2 px-5 tracking-wide text-[17px] font-bold text-gold hover:bg-gold/10 transition-colors"
               >
-                Become a partner
+                Sign Up
               </Link>
             </>
           )}
