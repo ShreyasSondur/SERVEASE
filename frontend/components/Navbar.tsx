@@ -205,6 +205,7 @@ export default function Navbar() {
   const isHomePage = pathname === "/";
 
   return (
+    <>
     <header
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${isScrolled || !isHomePage
         ? "bg-[#0b0a0a]/95 backdrop-blur-md shadow-lg border-b border-white/5"
@@ -530,15 +531,16 @@ export default function Navbar() {
           )}
         </div>
       </div>
+    </header>
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
 
-      {/* Switch Country Redirect Modal */}
+      {/* Switch Country Redirect Modal (rendered outside <header> so backdrop-blur doesn't trap fixed positioning) */}
       {showRedirectModal && detectedCountry && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto">
           {/* Backdrop Blur */}
           <div
-            className="absolute inset-0 bg-[#000]/75 backdrop-blur-md transition-opacity duration-300"
+            className="fixed inset-0 bg-[#000]/75 backdrop-blur-md transition-opacity duration-300"
             onClick={() => {
               localStorage.setItem("serviz_country_choice_dismissed", "true");
               setShowRedirectModal(false);
@@ -546,9 +548,21 @@ export default function Navbar() {
           />
           
           {/* Modal Content Card */}
-          <div className="relative bg-[#151515] border border-gold/30 rounded-2xl max-w-md w-full p-6 md:p-8 shadow-2xl z-10 flex flex-col text-center items-center transform scale-100 transition-all duration-300 animate-in fade-in zoom-in-95 duration-200">
+          <div className="relative bg-[#151515] border border-gold/30 rounded-2xl max-w-md w-full p-6 md:p-8 shadow-2xl z-10 flex flex-col text-center items-center transform scale-100 transition-all duration-300 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => {
+                localStorage.setItem("serviz_country_choice_dismissed", "true");
+                setShowRedirectModal(false);
+              }}
+              className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
             {/* Country Flag Circle */}
-            <div className="w-16 h-16 rounded-full border border-gold/40 flex items-center justify-center bg-[#1e1e1e] shadow-inner mb-5">
+            <div className="w-16 h-16 rounded-full border border-gold/40 flex items-center justify-center bg-[#1e1e1e] shadow-inner mb-5 shrink-0">
               <div className="scale-[2.2]">
                 {detectedCountry.flag}
               </div>
@@ -588,6 +602,6 @@ export default function Navbar() {
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
