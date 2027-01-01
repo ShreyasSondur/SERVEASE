@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import api, { getAuthToken } from "@/lib/api";
 import { buildLoginRedirectUrl } from "@/lib/auth";
+import AdBanner, { AdRecord, isAdActive } from "@/components/AdBanner";
 
 export default function Hero() {
   const router = useRouter();
@@ -23,6 +24,7 @@ export default function Hero() {
   const [isCityOpen, setIsCityOpen] = useState(false);
   const [isServiceOpen, setIsServiceOpen] = useState(false);
   const [selectedGlobalServiceId, setSelectedGlobalServiceId] = useState("");
+  const [heroAds, setHeroAds] = useState<Record<string, AdRecord>>({});
 
   const emirateRef = useRef<HTMLDivElement>(null);
   const cityRef = useRef<HTMLDivElement>(null);
@@ -46,18 +48,27 @@ export default function Hero() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Fetch catalog data
+  // Fetch catalog data and hero ads
   useEffect(() => {
     const fetchCatalog = async () => {
       try {
-        const [emRes, cityRes, catRes] = await Promise.all([
+        const [emRes, cityRes, catRes, adsRes] = await Promise.all([
           api.get("/catalog/emirates"),
           api.get("/catalog/cities"),
-          api.get("/catalog/services")
+          api.get("/catalog/services"),
+          api.get("/ads/").catch(() => ({ data: [] })),
         ]);
         setEmirates(emRes.data);
         setCities(cityRes.data);
         setGlobalServices(catRes.data);
+
+        if (Array.isArray(adsRes.data)) {
+          const adsMap: Record<string, AdRecord> = {};
+          adsRes.data.forEach((ad: any) => {
+            if (ad?.position) adsMap[ad.position] = ad;
+          });
+          setHeroAds(adsMap);
+        }
 
         // Instant local timezone check for auto-fill
         try {
@@ -123,6 +134,7 @@ export default function Hero() {
           alt="Painter detailing a black wall"
           fill
           priority
+          unoptimized
           sizes="100vw"
           className="object-cover object-center md:object-[center_35%] select-none pointer-events-none"
         />
@@ -134,7 +146,7 @@ export default function Hero() {
       {/* Content Container */}
       <div className="relative z-10 mx-auto max-w-[1600px] w-full flex items-center min-h-screen px-5 sm:px-8 md:px-12 lg:px-12">
         <div className="w-full lg:w-[60%] xl:w-[65%] flex justify-center lg:justify-end xl:justify-center">
-          <div className="w-full max-w-4xl flex flex-col items-start text-left pt-24 pb-12 sm:pt-28 md:-mt-16 md:pt-0 md:pb-0">
+          <div className="w-full max-w-4xl flex flex-col items-start text-left pt-24 pb-12 sm:pt-28 md:pt-20 md:pb-12">
             {/* Heading */}
             <h1 className="mt-6 sm:mt-8 font-serif text-4xl sm:text-5xl md:text-6xl lg:text-[72px] font-light tracking-tight text-white leading-[1.1] animate-slide-up">
               Find trusted <br />
@@ -150,7 +162,7 @@ export default function Hero() {
             {/* Search Form */}
             <form
               onSubmit={handleSearch}
-              className="mt-8 sm:mt-10 w-full max-w-[850px] bg-[#1c1c1c] p-2 sm:p-1.5 flex flex-col sm:flex-row items-center rounded-2xl sm:rounded-full border border-[#333] shadow-2xl relative transition-all duration-300 animate-slide-up delay-300"
+              className="mt-8 sm:mt-10 w-full max-w-[850px] bg-[#1c1c1c] p-2 sm:p-1.5 flex flex-col sm:flex-row items-center rounded-2xl sm:rounded-full border border-[#333] shadow-2xl relative z-20 transition-all duration-300 animate-slide-up delay-300"
             >
               {/* Left Section: Search Input */}
               <div className="flex items-center flex-1 w-full px-4 sm:pl-6 sm:pr-4 gap-3 py-3 sm:py-0 relative" ref={serviceRef}>
@@ -331,6 +343,14 @@ export default function Hero() {
                 </div>
               </div>
             </form>
+
+            {/* Hero Banner Ads (2 slots below search form) */}
+            {(isAdActive(heroAds.hero1) || isAdActive(heroAds.hero2)) && (
+              <div className="mt-6 sm:mt-7 w-full max-w-4xl flex flex-col gap-3.5 sm:gap-4 relative z-10 animate-fade-in">
+                <AdBanner ad={heroAds.hero1} variant="hero" />
+                <AdBanner ad={heroAds.hero2} variant="hero" />
+              </div>
+            )}
           </div>
         </div>
       </div>

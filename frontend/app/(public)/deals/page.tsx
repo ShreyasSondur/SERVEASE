@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { buildLoginRedirectUrl, clearAuthToken, getAuthToken, requireAuthenticatedUser } from "@/lib/auth";
 import ImageCarousel from "@/components/ImageCarousel";
+import { FeedItemsWithAds } from "@/components/AdBanner";
 
 export default function Deals() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function Deals() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const limit = 10;
+  const limit = 15;
 
   // Catalog data
   const [emirates, setEmirates] = useState<any[]>([]);
@@ -49,7 +50,7 @@ export default function Deals() {
         setIsLoggedIn(true);
         setCheckedAuth(true);
 
-        api.get("/ads").then(res => {
+        api.get("/ads/").then(res => {
           if (isCancelled) return;
           const adsMap: Record<string, any> = {};
           res.data.forEach((ad: any) => adsMap[ad.position] = ad);
@@ -582,11 +583,13 @@ export default function Deals() {
                   </div>
                 ))}
               </div>
-            ) : deals.length === 0 ? (
-              <div className="text-white text-center py-10">No deals found.</div>
             ) : (
-              deals.map((deal: any, index: number) => (
-                <div key={deal.id} className="flex flex-col">
+              <FeedItemsWithAds
+                items={deals}
+                ads={ads}
+                emptyMessage="No deals found."
+                getKey={(deal: any) => deal.id}
+                renderItem={(deal: any) => (
                   <div className="flex flex-col lg:flex-row gap-5 md:gap-8">
                     {/* Image Carousel */}
                     <div className="relative w-full lg:w-[320px] h-[220px] md:h-[250px] rounded-2xl flex-shrink-0 overflow-hidden shadow-lg">
@@ -661,13 +664,8 @@ export default function Deals() {
                       </button>
                     </div>
                   </div>
-
-                  {/* Divider */}
-                  {index < deals.length - 1 && (
-                    <div className="w-full h-px bg-white/10 mt-8 md:mt-14" />
-                  )}
-                </div>
-              ))
+                )}
+              />
             )}
           </div>
 
